@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة المورد | متجر كيرو</title>
+    <style>
+        :root {
+            --bg: #f6f7f9;
+            --card: #fff;
+            --dark: #1f2328;
+            --green: #22b14c;
+            --red: #dc2626;
+            --orange: #f59e0b;
+            --border: #e5e7eb;
+            --muted: #6b7280;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, Tahoma, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: #14171a;
+            padding: 16px;
+        }
+
+        .wrap {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        h2 {
+            margin: 0 0 12px;
+            font-size: 18px;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: #374151;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 14px;
+            outline: none;
+            background: #fff;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            border-color: var(--green);
+        }
+
+        textarea {
+            min-height: 75px;
+            resize: vertical;
+        }
+
+        .btn {
+            border: 0;
+            border-radius: 10px;
+            padding: 10px 16px;
+            font-weight: 800;
+            cursor: pointer;
+            font-size: 13px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-green {
+            background: var(--green);
+            color: #fff;
+        }
+
+        .btn-dark {
+            background: var(--dark);
+            color: #fff;
+        }
+
+        .btn-soft {
+            background: #f1f3f5;
+            color: var(--dark);
+        }
+
+        .btn-red {
+            background: var(--red);
+            color: #fff;
+            padding: 7px 12px;
+            font-size: 12px;
+        }
+
+        .select-with-del {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .del-opt-btn {
+            border: 1px solid #fecaca;
+            background: #fef2f2;
+            color: var(--red);
+            border-radius: 10px;
+            padding: 9px 11px;
+            cursor: pointer;
+            font-size: 14px;
+            flex-shrink: 0;
+            line-height: 1;
+        }
+
+        .del-opt-btn:hover {
+            background: #fee2e2;
+        }
+
+        .add-opt-row {
+            display: flex;
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .add-opt-row input {
+            padding: 7px 10px;
+            font-size: 12px;
+        }
+
+        .add-opt-row button {
+            padding: 7px 12px;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .row:last-child {
+            border-bottom: 0;
+        }
+
+        .row-main {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .row img {
+            width: 58px;
+            height: 58px;
+            border-radius: 10px;
+            object-fit: cover;
+            background: #eee;
+            border: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .row-info b {
+            display: block;
+            font-size: 14px;
+        }
+
+        .row-info small {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .badge {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 99px;
+            color: #fff;
+            margin-right: 4px;
+        }
+
+        .b-available {
+            background: var(--green);
+        }
+
+        .b-low {
+            background: var(--orange);
+        }
+
+        .b-out {
+            background: #6c757d;
+        }
+
+        .thumbs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        .thumb {
+            position: relative;
+            width: 68px;
+            height: 68px;
+        }
+
+        .thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .thumb button {
+            position: absolute;
+            top: -6px;
+            left: -6px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 0;
+            background: var(--red);
+            color: #fff;
+            font-size: 13px;
+            cursor: pointer;
+            font-weight: 800;
+        }
+
+        .img-url-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .msg {
+            font-size: 13px;
+            font-weight: 700;
+            margin-top: 10px;
+            color: var(--green);
+        }
+
+        .search-input {
+            margin-bottom: 10px;
+        }
+
+        .row-btns {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 600px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+
+            .row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .row-btns {
+                justify-content: flex-end;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <!-- تسجيل دخول المورد -->
+        <div id="loginBox" class="card" style="max-width: 400px; margin: 50px auto; text-align: center;">
+            <h2>🔐 دخول المورد فقط</h2>
+            <p style="font-size: 13px; color: var(--muted); margin-top: -6px;">كلمة السر التجريبية الحالية: <b>1234</b>
+            </p>
+            <input id="passInput" type="password" placeholder="اكتب كلمة السر..."
+                onkeydown="if(event.key==='Enter') login()">
+            <button class="btn btn-dark" style="width: 100%; margin-top: 10px;" onclick="login()">دخول</button>
+            <p id="loginErr" style="color: var(--red); font-size: 13px; margin: 8px 0 0;"></p>
+        </div>
+
+        <!-- لوحة التحكم -->
+        <div id="adminPanel" class="hidden">
+            <div class="top-bar">
+                <h2>🛠️ لوحة تحكم المورد - متجر كيرو</h2>
+                <div class="top-actions">
+                    <a class="btn btn-soft" href="index.html">فتح المتجر ↗</a>
+                    <button class="btn btn-soft" onclick="exportProducts()">نسخ JSON</button>
+                    <button class="btn btn-dark" onclick="logout()">خروج</button>
+                </div>
+            </div>
+
+            <!-- نموذج الإضافة والتعديل -->
+            <div class="card">
+                <h2 id="formTitle">إضافة منتج جديد</h2>
+                <input type="hidden" id="editId">
+
+                <div class="grid-2">
+                    <div>
+                        <label>الكود *</label>
+                        <input id="code" placeholder="مثال: HJ-BRK-102">
+                    </div>
+                    <div>
+                        <label>اسم القطعة *</label>
+                        <input id="name" placeholder="مثال: طقم تيل فرامل أمامي">
+                    </div>
+
+                    <div>
+                        <label>نوع الموتوسيكل</label>
+                        <div class="select-with-del">
+                            <select id="bike"></select>
+                            <button class="del-opt-btn" type="button" title="حذف النوع المحدد"
+                                onclick="deleteOption('bike')">🗑️</button>
+                        </div>
+                        <div class="add-opt-row">
+                            <input id="newBikeInput" placeholder="أضف نوع جديد..."
+                                onkeydown="if(event.key==='Enter'){event.preventDefault();addOption('bike');}">
+                            <button class="btn btn-soft" type="button" onclick="addOption('bike')">+ إضافة</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label>الفئة</label>
+                        <div class="select-with-del">
+                            <select id="cat"></select>
+                            <button class="del-opt-btn" type="button" title="حذف الفئة المحددة"
+                                onclick="deleteOption('cat')">🗑️</button>
+                        </div>
+                        <div class="add-opt-row">
+                            <input id="newCatInput" placeholder="أضف فئة جديدة..."
+                                onkeydown="if(event.key==='Enter'){event.preventDefault();addOption('cat');}">
+                            <button class="btn btn-soft" type="button" onclick="addOption('cat')">+ إضافة</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label>الشركة / البراند</label>
+                        <div class="select-with-del">
+                            <select id="brand"></select>
+                            <button class="del-opt-btn" type="button" title="حذف الشركة المحددة"
+                                onclick="deleteOption('brand')">🗑️</button>
+                        </div>
+                        <div class="add-opt-row">
+                            <input id="newBrandInput" placeholder="أضف براند جديد..."
+                                onkeydown="if(event.key==='Enter'){event.preventDefault();addOption('brand');}">
+                            <button class="btn btn-soft" type="button" onclick="addOption('brand')">+ إضافة</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label>الكمية المتاحة (المخزون)</label>
+                        <input id="stock" type="number" min="0" value="10" placeholder="0 = غير متوفر">
+                        <small style="color:#6b7280;font-size:11px;">0: غير متوفر • 1 إلى 5: كمية قليلة • أكثر من 5:
+                            متوفر</small>
+                    </div>
+                    <div>
+                        <label>سعر كمية صغيرة (ج.م) *</label>
+                        <input id="priceSmall" type="number" placeholder="180">
+                    </div>
+                    <div>
+                        <label>سعر كمية كبيرة (ج.م) *</label>
+                        <input id="priceLarge" type="number" placeholder="150">
+                    </div>
+                    <div>
+                        <label>الخامة</label>
+                        <input id="material" placeholder="مثال: سيراميك عالي الأداء">
+                    </div>
+                    <div>
+                        <label>بلد الصنع</label>
+                        <input id="origin" placeholder="مثال: الصين (درجة أولى)">
+                    </div>
+                    <div style="grid-column: 1 / -1;">
+                        <label>مناسب لـ</label>
+                        <input id="fits" placeholder="مثال: هوجن 3، دايون 4">
+                    </div>
+                </div>
+
+                <div style="margin-top: 10px;">
+                    <label>الوصف</label>
+                    <textarea id="desc" placeholder="اكتب وصف مختصر للقطعة..."></textarea>
+                </div>
+
+                <div style="margin-top: 10px;">
+                    <label>صور المنتج (اختار صورة من جهازك أو الصق رابط صورة)</label>
+                    <input id="fileInput" type="file" accept="image/*" multiple onchange="uploadImages(this)">
+                    <div class="img-url-row">
+                        <input id="imgUrlInput" placeholder="أو الصق رابط صورة https://...">
+                        <button class="btn btn-soft" type="button" onclick="addImgUrl()">إضافة</button>
+                    </div>
+                    <div id="imgThumbs" class="thumbs"></div>
+                </div>
+
+                <div style="display: flex; gap: 8px; margin-top: 14px;">
+                    <button class="btn btn-green" style="flex: 1;" id="saveBtn" onclick="saveProduct()">حفظ
+                        المنتج</button>
+                    <button class="btn btn-soft" onclick="resetForm()">جديد / إلغاء</button>
+                </div>
+                <div id="statusMsg" class="msg"></div>
+            </div>
+
+            <!-- قائمة المنتجات -->
+            <div class="card">
+                <h2>المنتجات الحالية (<span id="count">0</span>)</h2>
+                <input id="adminSearch" class="search-input" placeholder="ابحث بالاسم أو الكود..."
+                    oninput="renderList()">
+                <div id="list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const ADMIN_PASS = "1234";
+        const SUPABASE_URL = "https://fbwmroicojmevuuwlntz.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_uuedPJCUC9yIn5joIi6nMA_s9lsiNso";
+        const BUCKET = "product-images";
+        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const LIST_CONFIG = {
+            bike: { selectId: "bike", inputId: "newBikeInput", label: "نوع الموتوسيكل" },
+            cat: { selectId: "cat", inputId: "newCatInput", label: "الفئة" },
+            brand: { selectId: "brand", inputId: "newBrandInput", label: "الشركة / البراند" }
+        };
+
+        let optionLists = { bike: [], cat: [], brand: [] };
+        let products = [];
+        let currentImgs = [];
+
+        function getStatusFromStock(stock) {
+            if (stock <= 0) return "out";
+            if (stock <= 5) return "low";
+            return "available";
+        }
+
+        function setMsg(txt, isErr = false) {
+            const el = document.getElementById("statusMsg");
+            el.style.color = isErr ? "#dc2626" : "#22b14c";
+            el.textContent = txt;
+        }
+
+        function login() {
+            const pass = document.getElementById("passInput").value;
+            if (pass !== ADMIN_PASS) {
+                document.getElementById("loginErr").textContent = "كلمة السر غير صحيحة";
+                return;
+            }
+            sessionStorage.setItem("kero_admin_ok", "1");
+            showPanel();
+        }
+
+        function logout() {
+            sessionStorage.removeItem("kero_admin_ok");
+            location.reload();
+        }
+
+        async function showPanel() {
+            document.getElementById("loginBox").classList.add("hidden");
+            document.getElementById("adminPanel").classList.remove("hidden");
+            await loadAllData();
+        }
+
+        async function loadAllData() {
+            setMsg("جاري تحميل البيانات من Supabase...");
+            const [{ data: opts, error: oErr }, { data: prods, error: pErr }] = await Promise.all([
+                sb.from("options").select("*").order("id", { ascending: true }),
+                sb.from("products").select("*").order("id", { ascending: false })
+            ]);
+
+            if (oErr || pErr) {
+                console.error(oErr || pErr);
+                return setMsg("خطأ في تحميل البيانات: " + (oErr?.message || pErr?.message), true);
+            }
+
+            optionLists.bike = (opts || []).filter(o => o.type === "bike").map(o => o.value);
+            optionLists.cat = (opts || []).filter(o => o.type === "cat").map(o => o.value);
+            optionLists.brand = (opts || []).filter(o => o.type === "brand").map(o => o.value);
+            products = prods || [];
+
+            renderAllSelects();
+            renderList();
+            setMsg("");
+        }
+
+        function renderSelect(type, selectedVal = "") {
+            const cfg = LIST_CONFIG[type];
+            const list = optionLists[type];
+            const sel = document.getElementById(cfg.selectId);
+
+            if (selectedVal && !list.includes(selectedVal)) {
+                list.push(selectedVal);
+            }
+
+            sel.innerHTML = list.map(v =>
+                `<option value="${v}" ${v === selectedVal ? "selected" : ""}>${v}</option>`
+            ).join("");
+        }
+
+        function renderAllSelects() {
+            renderSelect("bike", optionLists.bike[0] || "");
+            renderSelect("cat", optionLists.cat[0] || "");
+            renderSelect("brand", optionLists.brand[0] || "");
+        }
+
+        async function addOption(type) {
+            const cfg = LIST_CONFIG[type];
+            const inp = document.getElementById(cfg.inputId);
+            const val = inp.value.trim();
+            if (!val) return setMsg(`اكتب اسم ${cfg.label} أولاً`, true);
+
+            if (optionLists[type].includes(val)) {
+                document.getElementById(cfg.selectId).value = val;
+                inp.value = "";
+                return setMsg(`"${val}" موجود بالفعل وتم اختياره`);
+            }
+
+            const { error } = await sb.from("options").insert([{ type, value: val }]);
+            if (error) return setMsg("فشل الإضافة: " + error.message, true);
+
+            optionLists[type].push(val);
+            renderSelect(type, val);
+            inp.value = "";
+            setMsg(`تم إضافة "${val}" ✅`);
+        }
+
+        async function deleteOption(type) {
+            const cfg = LIST_CONFIG[type];
+            const list = optionLists[type];
+            const val = document.getElementById(cfg.selectId).value;
+
+            if (!val) return;
+            if (list.length <= 1) {
+                return setMsg(`يجب أن يبقى خيار واحد على الأقل في ${cfg.label}`, true);
+            }
+            if (!confirm(`متأكد من حذف "${val}" من قائمة ${cfg.label}؟`)) return;
+
+            const { error } = await sb.from("options").delete().eq("type", type).eq("value", val);
+            if (error) return setMsg("فشل الحذف: " + error.message, true);
+
+            optionLists[type] = list.filter(item => item !== val);
+            renderSelect(type, optionLists[type][0]);
+            setMsg(`تم حذف "${val}" من ${cfg.label}`);
+        }
+
+        function renderThumbs() {
+            document.getElementById("imgThumbs").innerHTML = currentImgs.map((src, i) => `
+                <div class="thumb">
+                    <img src="${src}" alt="">
+                    <button type="button" onclick="removeImg(${i})">×</button>
+                </div>
+            `).join("");
+        }
+
+        function removeImg(i) {
+            currentImgs.splice(i, 1);
+            renderThumbs();
+        }
+
+        function addImgUrl() {
+            const inp = document.getElementById("imgUrlInput");
+            const url = inp.value.trim();
+            if (!url) return;
+            currentImgs.push(url);
+            inp.value = "";
+            renderThumbs();
+        }
+
+        async function uploadImages(input) {
+            const files = Array.from(input.files || []);
+            if (!files.length) return;
+
+            setMsg("جاري رفع الصور...");
+            for (const file of files) {
+                const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+                const filePath = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+                const { error: upErr } = await sb.storage.from(BUCKET).upload(filePath, file, {
+                    cacheControl: "3600",
+                    upsert: false
+                });
+
+                if (upErr) {
+                    setMsg("فشل رفع الصورة: " + upErr.message, true);
+                    continue;
+                }
+
+                const { data } = sb.storage.from(BUCKET).getPublicUrl(filePath);
+                if (data?.publicUrl) currentImgs.push(data.publicUrl);
+            }
+
+            renderThumbs();
+            input.value = "";
+            setMsg("تم رفع الصور بنجاح ✅");
+        }
+
+        async function saveProduct() {
+            const editId = document.getElementById("editId").value;
+            const code = document.getElementById("code").value.trim();
+            const name = document.getElementById("name").value.trim();
+            const priceSmall = Number(document.getElementById("priceSmall").value) || 0;
+            const priceLarge = Number(document.getElementById("priceLarge").value) || priceSmall;
+            const stock = Math.max(0, parseInt(document.getElementById("stock").value) || 0);
+
+            if (!code || !name || !priceSmall) {
+                return setMsg("الكود والاسم وسعر الكمية الصغيرة مطلوبة", true);
+            }
+
+            const btn = document.getElementById("saveBtn");
+            btn.disabled = true;
+            setMsg("جاري الحفظ...");
+
+            const payload = {
+                code,
+                name,
+                bike: document.getElementById("bike").value || "عام",
+                cat: document.getElementById("cat").value || "أخرى",
+                brand: document.getElementById("brand").value || "أخرى",
+                price_small: priceSmall,
+                price_large: priceLarge,
+                stock,
+                material: document.getElementById("material").value.trim(),
+                origin: document.getElementById("origin").value.trim(),
+                fits: document.getElementById("fits").value.trim(),
+                description: document.getElementById("desc").value.trim(),
+                imgs: currentImgs.length ? [...currentImgs] : ["https://picsum.photos/seed/" + encodeURIComponent(code) + "/500/400"],
+                updated_at: new Date().toISOString()
+            };
+
+            let err = null;
+            if (editId) {
+                const { error } = await sb.from("products").update(payload).eq("id", Number(editId));
+                err = error;
+            } else {
+                const { error } = await sb.from("products").insert([payload]);
+                err = error;
+            }
+
+            btn.disabled = false;
+            if (err) {
+                return setMsg("فشل الحفظ: " + err.message, true);
+            }
+
+            await loadAllData();
+            resetForm();
+            setMsg(editId ? "تم تعديل المنتج وحفظه ✅" : "تم إضافة المنتج وحفظه ✅");
+        }
+
+        function editProduct(id) {
+            const p = products.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById("editId").value = p.id;
+            document.getElementById("formTitle").textContent = `تعديل: ${p.name}`;
+            document.getElementById("code").value = p.code || "";
+            document.getElementById("name").value = p.name || "";
+            renderSelect("bike", p.bike || optionLists.bike[0]);
+            renderSelect("cat", p.cat || optionLists.cat[0]);
+            renderSelect("brand", p.brand || optionLists.brand[0]);
+            document.getElementById("stock").value = p.stock ?? 0;
+            document.getElementById("priceSmall").value = p.price_small ?? "";
+            document.getElementById("priceLarge").value = p.price_large ?? "";
+            document.getElementById("material").value = p.material || "";
+            document.getElementById("origin").value = p.origin || "";
+            document.getElementById("fits").value = p.fits || "";
+            document.getElementById("desc").value = p.description || "";
+            currentImgs = Array.isArray(p.imgs) ? [...p.imgs] : [];
+            renderThumbs();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        async function deleteProduct(id) {
+            if (!confirm("متأكد من حذف هذا المنتج؟")) return;
+            const { error } = await sb.from("products").delete().eq("id", id);
+            if (error) return setMsg("فشل الحذف: " + error.message, true);
+            await loadAllData();
+            setMsg("تم حذف المنتج");
+        }
+
+        function resetForm() {
+            document.getElementById("editId").value = "";
+            document.getElementById("formTitle").textContent = "إضافة منتج جديد";
+            ["code", "name", "priceSmall", "priceLarge", "material", "origin", "fits", "desc", "imgUrlInput", "newBikeInput", "newCatInput", "newBrandInput"].forEach(id => {
+                document.getElementById(id).value = "";
+            });
+            document.getElementById("stock").value = "10";
+            renderAllSelects();
+            currentImgs = [];
+            renderThumbs();
+        }
+
+        function renderList() {
+            const q = (document.getElementById("adminSearch").value || "").toLowerCase().trim();
+            const list = products.filter(p =>
+                !q || (p.name || "").toLowerCase().includes(q) || (p.code || "").toLowerCase().includes(q)
+            );
+            document.getElementById("count").textContent = list.length;
+
+            const statusLabel = s => s === "low" ? ["كمية قليلة", "b-low"] : s === "out" ? ["غير متوفر", "b-out"] : ["متوفر", "b-available"];
+
+            document.getElementById("list").innerHTML = list.map(p => {
+                const st = getStatusFromStock(Number(p.stock ?? 0));
+                const [stTxt, stCls] = statusLabel(st);
+                const img = Array.isArray(p.imgs) && p.imgs[0] ? p.imgs[0] : "";
+                return `
+                    <div class="row">
+                        <div class="row-main">
+                            <img src="${img}" alt="">
+                            <div class="row-info">
+                                <b>${p.name} <span class="badge ${stCls}">${stTxt} (${p.stock ?? 0})</span></b>
+                                <small>${p.code} • كمية صغيرة: ${p.price_small} ج.م • كمية كبيرة: ${p.price_large} ج.م • ${p.bike} / ${p.cat}</small>
+                            </div>
+                        </div>
+                        <div class="row-btns">
+                            <button class="btn btn-soft" style="padding:7px 12px;font-size:12px" onclick="editProduct(${p.id})">تعديل</button>
+                            <button class="btn btn-red" onclick="deleteProduct(${p.id})">حذف</button>
+                        </div>
+                    </div>
+                `;
+            }).join("") || "<p style='color:#6b7280'>لا توجد منتجات حتى الآن — أضف أول منتج من فوق!</p>";
+        }
+
+        function exportProducts() {
+            const json = JSON.stringify(products, null, 2);
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(json).then(() => setMsg("تم نسخ كل المنتجات بصيغة JSON ✅"));
+            } else {
+                prompt("انسخ الكود:", json);
+            }
+        }
+
+        if (sessionStorage.getItem("kero_admin_ok") === "1") showPanel();
+    </script>
+</body>
+
+</html>

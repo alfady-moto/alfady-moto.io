@@ -1,0 +1,741 @@
+const WA_NUMBER = "201555838228";
+
+const SUPABASE_URL = "https://fbwmroicojmevuuwlntz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_uuedPJCUC9yIn5joIi6nMA_s9lsiNso";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let products = [];
+let optionsData = { bike: [], cat: [], brand: [] };
+let cart = JSON.parse(localStorage.getItem("kero_cart") || "[]");
+let filters = { bike: "الكل", cat: "الكل", brand: "الكل" };
+let currentDetailId = null;
+let selectedModalId = null;
+
+function getStatusFromStock(stock, fallbackStatus) {
+    if (typeof stock === "number" && !Number.isNaN(stock)) {
+        if (stock <= 0) return "out";
+        if (stock <= 5) return "low";
+        return "available";
+    }
+    return fallbackStatus || "available";
+}
+
+async function loadFromSupabase() {
+    const grid = document.getElementById("grid");
+    if (grid && !products.length) {
+        grid.innerHTML = `<p style="padding:20px;grid-column:1/-1;text-align:center;color:#666">جاري تحميل المنتجات...</p>`;
+    }
+
+    const [{ data: prods, error: pErr }, { data: opts, error: oErr }] = await Promise.all([
+        sb.from("products").select("*").order("id", { ascending: false }),
+        sb.from("options").select("*")
+    ]);
+
+    if (pErr) {
+        console.error("خطأ في تحميل المنتجات:", pErr);
+        showToast("تعذر تحميل المنتجات من السيرفر");
+        if (grid) grid.innerHTML = `<p style="padding:20px;grid-column:1/-1;text-align:center;color:#dc2626">تأكد من الاتصال بالإنترنت وأعد تحميل الصفحة</p>`;
+        return;
+    }
+
+    products = (prods || []).map(p => {
+        const stock = Number(p.stock ?? 0);
+        const priceSmall = Number(p.price_small ?? 0);
+        const priceLarge = Number(p.price_large ?? priceSmall);
+        return {
+            id: p.id,
+            code: p.code || "",
+            name: p.name || "",
+            cat: p.cat || "",
+            bike: p.bike || "",
+            brand: p.brand || "",
+            price: priceSmall,
+            priceSmall,
+            priceLarge,
+            stock,
+            status: getStatusFromStock(stock),
+            rating: Number(p.rating ?? 4.8),
+            reviews: Number(p.reviews ?? 0),
+            material: p.material || "",
+            origin: p.origin || "",
+            fits: p.fits || "",
+            desc: p.description || "",
+            imgs: Array.isArray(p.imgs) && p.imgs.length
+                ? p.imgs
+                : ["https://picsum.photos/seed/" + encodeURIComponent(p.code || p.id) + "/500/400"]
+        };
+    });
+
+    if (!oErr && opts) {
+        optionsData.bike = opts.filter(o => o.type === "bike").map(o => o.value);
+        optionsData.cat = opts.filter(o => o.type === "cat").map(o => o.value);
+        optionsData.brand = opts.filter(o => o.type === "brand").map(o => o.value);
+    }
+
+    renderFilterChips();
+    render();
+    checkInvoiceFromURL();
+}
+
+function normalize(text) {
+    return (text || "")
+        .replace(/[أإآ]/g, "ا")
+        .replace(/ة/g, "ه")
+        .replace(/ى/g, "ي")
+        .replace(/[ًٌٍَُِّْ]/g, "")
+        .toLowerCase()
+        .trim();
+}
+
+function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove("show"), 2000);
+}
+
+/* ===== حفظ وتحميل بيانات العميل ===== */
+function saveCustomer() {
+    const data = {
+        name: document.getElementById("name").value,
+        phone: document.getElementById("phone").value,
+        address: document.getElementById("address").value
+    };
+    localStorage.setItem("kero_customer", JSON.stringify(data));
+}
+
+function loadCustomer() {
+    const data = JSON.parse(localStorage.getItem("kero_customer") || "{}");
+    document.getElementById("name").value = data.name || "";
+    document.getElementById("phone").value = data.phone || "";
+    document.getElementById("address").value = data.address || "";
+    document.getElementById("savedMsg").style.display = (data.name || data.phone) ? "block" : "none";
+}
+
+function openAccountModal() {
+    const data = JSON.parse(localStorage.getItem("kero_customer") || "{}");
+    document.getElementById("accName").value = data.name || "";
+    document.getElementById("accPhone").value = data.phone || "";
+    document.getElementById("accAddress").value = data.address || "";
+    document.getElementById("accountModal").classList.add("open");
+}
+
+function closeAccountModal() {
+    document.getElementById("accountModal").classList.remove("open");
+}
+
+function saveAccountFromModal() {
+    const data = {
+        name: document.getElementById("accName").value.trim(),
+        phone: document.getElementById("accPhone").value.trim(),
+        address: document.getElementById("accAddress").value.trim()
+    };
+    localStorage.setItem("kero_customer", JSON.stringify(data));
+    loadCustomer();
+    closeAccountModal();
+    showToast("تم حفظ بياناتك بنجاح ✅");
+}
+
+/* ===== السلة ===== */
+function saveCart() {
+    localStorage.setItem("kero_cart", JSON.stringify(cart));
+    updateBadges();
+}
+
+function updateBadges() {
+    const count = cart.reduce((a, c) => a + c.qty, 0);
+    document.getElementById("cartBadge").textContent = count;
+    document.getElementById("cartBadgeDetail").textContent = count;
+    const pageBadge = document.getElementById("cartBadgePage");
+    if (pageBadge) pageBadge.textContent = count;
+}
+
+function addToCart(productId, qty = 1) {
+    const p = products.find(x => x.id === productId);
+    if (!p || p.status === "out") return;
+    const ex = cart.find(x => x.id === productId);
+    if (ex) {
+        ex.qty += qty;
+    } else {
+        cart.push({
+            id: p.id,
+            code: p.code,
+            name: p.name,
+            price: p.price,
+            qty,
+            img: p.imgs[0],
+            fits: p.fits,
+            brand: p.brand
+        });
+    }
+    saveCart();
+    showToast(`اتضاف ${p.name} × ${qty} للسلة 🛒`);
+}
+
+/* ===== الفلاتر ===== */
+function renderFilterChips() {
+    const bikes = ["الكل", ...new Set([...optionsData.bike, ...products.map(p => p.bike)].filter(Boolean))];
+    const cats = ["الكل", ...new Set([...optionsData.cat, ...products.map(p => p.cat)].filter(Boolean))];
+    const brands = ["الكل", ...new Set([...optionsData.brand, ...products.map(p => p.brand)].filter(Boolean))];
+
+    document.getElementById("bikeChips").innerHTML = bikes.map(v =>
+        `<button class="chip ${filters.bike === v ? 'active-dark' : ''}" onclick="setFilter('bike','${v.replace(/'/g, "\\'")}')">${v}</button>`
+    ).join("");
+
+    document.getElementById("catChips").innerHTML = cats.map(v =>
+        `<button class="chip ${filters.cat === v ? 'active-green' : ''}" onclick="setFilter('cat','${v.replace(/'/g, "\\'")}')">${v}</button>`
+    ).join("");
+
+    document.getElementById("brandChips").innerHTML = brands.map(v =>
+        `<button class="chip ${filters.brand === v ? 'active-dark' : ''}" onclick="setFilter('brand','${v.replace(/'/g, "\\'")}')">${v}</button>`
+    ).join("");
+}
+
+function setFilter(type, value) {
+    filters[type] = value;
+    renderFilterChips();
+    render();
+}
+
+function resetFilters() {
+    filters = { bike: "الكل", cat: "الكل", brand: "الكل" };
+    const searchEl = document.getElementById("search");
+    if (searchEl) searchEl.value = "";
+    renderFilterChips();
+    render();
+    closeProductDetail();
+    closeCart();
+}
+
+/* ===== عرض المنتجات ===== */
+function getStatusMeta(status) {
+    if (status === "low") return { text: "كمية قليلة !", cls: "status-low", pill: "low" };
+    if (status === "out") return { text: "✕ غير متوفر", cls: "status-out", pill: "out" };
+    return { text: "متوفر ✓", cls: "status-available", pill: "" };
+}
+
+function render() {
+    const q = normalize(document.getElementById("search").value);
+    const sort = document.getElementById("sortSelect").value;
+
+    let list = products.filter(p => {
+        const matchBike = filters.bike === "الكل" || p.bike === filters.bike;
+        const matchCat = filters.cat === "الكل" || p.cat === filters.cat;
+        const matchBrand = filters.brand === "الكل" || p.brand === filters.brand;
+        const matchSearch = !q ||
+            normalize(p.name).includes(q) ||
+            normalize(p.code).includes(q) ||
+            normalize(p.cat).includes(q) ||
+            normalize(p.bike).includes(q) ||
+            normalize(p.brand).includes(q);
+        return matchBike && matchCat && matchBrand && matchSearch;
+    });
+
+    if (sort === "price_asc") list.sort((a, b) => a.price - b.price);
+    if (sort === "price_desc") list.sort((a, b) => b.price - a.price);
+
+    document.getElementById("productCount").textContent = `${list.length} منتجات`;
+
+    document.getElementById("grid").innerHTML = list.map(p => {
+        const st = getStatusMeta(p.status);
+        const isOut = p.status === "out";
+        return `
+        <article class="product-card">
+            <div class="card-top" onclick="openProductDetail(${p.id})">
+                <div class="card-img-wrap">
+                    <span class="status-badge ${st.cls}">${st.text}</span>
+                    <img src="${p.imgs[0]}" alt="${p.name}">
+                </div>
+                <div class="card-info">
+                    <h3>${p.name}</h3>
+                    <span class="card-code">كود: ${p.code}</span>
+                    <div class="card-price">${p.price} ج.م</div>
+                </div>
+            </div>
+            <button class="card-add-btn" ${isOut ? "disabled" : ""} onclick="openQtyModal(${p.id})">
+                ${isOut ? "غير متوفر" : "أضف للسلة 🛒"}
+            </button>
+        </article>`;
+    }).join("") || `<p style="padding:20px;grid-column:1/-1;text-align:center;color:#666">مفيش منتجات مطابقة حالياً</p>`;
+}
+
+/* ===== شاشة تفاصيل المنتج ===== */
+function openProductDetail(id) {
+    const p = products.find(x => x.id === id);
+    if (!p) return;
+    currentDetailId = id;
+
+    document.getElementById("pdBreadcrumb").textContent = `الرئيسية ‹ ${p.bike} ‹ ${p.cat} ‹ ${p.name}`;
+    document.getElementById("pdName").textContent = p.name;
+    document.getElementById("pdCode").textContent = p.code;
+    document.getElementById("pdBrand").textContent = p.brand;
+    document.getElementById("pdRating").textContent = p.rating;
+    document.getElementById("pdReviews").textContent = `(${p.reviews} تقييم)`;
+
+    const st = getStatusMeta(p.status);
+    const pill = document.getElementById("pdStockPill");
+    pill.textContent = st.text;
+    pill.className = "stock-pill " + st.pill;
+
+    document.getElementById("pdPriceNow").textContent = `${p.priceSmall} ج.م`;
+    document.getElementById("pdPriceOld").style.display = "none";
+    const saveEl = document.getElementById("pdSavePill");
+    if (p.priceLarge && p.priceLarge < p.priceSmall) {
+        saveEl.textContent = `كمية كبيرة: ${p.priceLarge} ج.م`;
+        saveEl.style.display = "inline";
+    } else {
+        saveEl.style.display = "none";
+    }
+    document.getElementById("pdDiscount").style.display = "none";
+
+    setMainImage(p.imgs[0], 0, p.imgs.length);
+    document.getElementById("pdThumbs").innerHTML = p.imgs.map((src, i) =>
+        `<img src="${src}" class="${i === 0 ? 'active' : ''}" onclick="setMainImage('${src}', ${i}, ${p.imgs.length})">`
+    ).join("");
+
+    document.getElementById("pdSpecs").innerHTML = `
+        <div class="spec-row"><span>مناسب لـ</span><b>${p.fits || "-"}</b></div>
+        <div class="spec-row"><span>رقم القطعة</span><b>${p.code}</b></div>
+        <div class="spec-row"><span>سعر كمية صغيرة</span><b>${p.priceSmall} ج.م</b></div>
+        <div class="spec-row"><span>سعر كمية كبيرة</span><b>${p.priceLarge} ج.م</b></div>
+        <div class="spec-row"><span>الخامة</span><b>${p.material || "-"}</b></div>
+        <div class="spec-row"><span>بلد الصنع</span><b>${p.origin || "-"}</b></div>
+    `;
+
+    document.getElementById("pdQty").value = 1;
+    const addBtn = document.getElementById("pdAddBtn");
+    if (p.status === "out") {
+        addBtn.disabled = true;
+        addBtn.textContent = "غير متوفر حالياً";
+    } else {
+        addBtn.disabled = false;
+        addBtn.textContent = "🛒 أضف للسلة";
+    }
+
+    const descEl = document.getElementById("pdDesc");
+    descEl.textContent = p.desc || "لا يوجد وصف إضافي.";
+    descEl.classList.add("clamped");
+    document.getElementById("readMoreBtn").textContent = "اقرأ المزيد ⌄";
+
+    document.getElementById("homeView").classList.remove("active");
+    document.getElementById("productView").classList.add("active");
+    window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function closeProductDetail() {
+    document.getElementById("productView").classList.remove("active");
+    document.getElementById("homeView").classList.add("active");
+}
+
+function setMainImage(src, index, total) {
+    document.getElementById("pdMainImg").src = src;
+    document.getElementById("pdCounter").textContent = `${index + 1} / ${total}`;
+    document.querySelectorAll("#pdThumbs img").forEach((img, i) => {
+        img.classList.toggle("active", i === index);
+    });
+}
+
+function copyCode() {
+    const code = document.getElementById("pdCode").textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(code);
+    showToast(`تم نسخ الكود: ${code}`);
+}
+
+function changeDetailQty(delta) {
+    const input = document.getElementById("pdQty");
+    let v = (parseInt(input.value) || 1) + delta;
+    if (v < 1) v = 1;
+    input.value = v;
+}
+
+function setDetailQty(v) {
+    document.getElementById("pdQty").value = v;
+}
+
+function addFromDetail() {
+    const qty = Math.max(1, parseInt(document.getElementById("pdQty").value) || 1);
+    addToCart(currentDetailId, qty);
+}
+
+function toggleDesc() {
+    const descEl = document.getElementById("pdDesc");
+    const btn = document.getElementById("readMoreBtn");
+    const isClamped = descEl.classList.toggle("clamped");
+    btn.textContent = isClamped ? "اقرأ المزيد ⌄" : "إخفاء ⌃";
+}
+
+/* ===== السلة والواتساب ===== */
+function openCart() {
+    loadCustomer();
+    renderCartItems();
+    updateCartSummary();
+
+    const days = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+    document.getElementById("cartLastUpdate").textContent = `يوم ${days[new Date().getDay()]}`;
+
+    document.getElementById("homeView").classList.remove("active");
+    document.getElementById("productView").classList.remove("active");
+    document.getElementById("cartView").classList.add("active");
+    window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function closeCart() {
+    document.getElementById("cartView").classList.remove("active");
+    document.getElementById("homeView").classList.add("active");
+}
+
+function renderCartItems() {
+    const box = document.getElementById("cartItems");
+    if (cart.length === 0) {
+        box.innerHTML = `
+            <div class="cart-empty-box">
+                <div style="font-size:40px">🛒</div>
+                <p>سلة المشتريات فاضية حالياً</p>
+                <button class="btn-dark" onclick="closeCart()">تصفح المنتجات</button>
+            </div>
+        `;
+        return;
+    }
+
+    box.innerHTML = cart.map((c, i) => {
+        const p = products.find(x => x.id === c.id) || {};
+        const img = c.img || (p.imgs ? p.imgs[0] : "");
+        const fits = c.fits || p.fits || `كود: ${c.code}`;
+        const brand = c.brand || p.brand || "قطع غيار أصلية";
+        return `
+        <div class="cart-item-card">
+            <div class="ci-main">
+                <img class="ci-img" src="${img}" alt="${c.name}">
+                <div class="ci-info">
+                    <div>
+                        <h4>${c.name}</h4>
+                        <div class="ci-sub">${fits}</div>
+                        <div class="ci-brand">🏍️ ${brand}</div>
+                    </div>
+                    <div class="ci-unit-price">${c.price.toLocaleString("en-US")} ج.م</div>
+                </div>
+            </div>
+            <div class="ci-actions">
+                <button class="ci-trash" onclick="removeCartItem(${i})" aria-label="حذف">🗑️</button>
+                <div class="ci-stepper">
+                    <button onclick="changeCartQty(${i}, 1)">+</button>
+                    <span>${c.qty}</span>
+                    <button class="minus" onclick="changeCartQty(${i}, -1)">−</button>
+                </div>
+                <div class="ci-line-total">${(c.qty * c.price).toLocaleString("en-US")} ج.م</div>
+            </div>
+        </div>
+        `;
+    }).join("");
+}
+
+function updateCartSummary() {
+    const count = cart.reduce((a, c) => a + c.qty, 0);
+    const subtotal = cart.reduce((a, c) => a + c.qty * c.price, 0);
+    const coupon = document.getElementById("coupon").value.trim().toUpperCase();
+    let discount = 0;
+    if (coupon === "KERO10") discount = Math.round(subtotal * 0.1);
+    const total = subtotal - discount;
+
+    document.getElementById("sumCount").textContent = `${count} ${count === 1 ? "قطعة" : "قطع"}`;
+    document.getElementById("sumSubtotal").textContent = `${subtotal.toLocaleString("en-US")} ج.م`;
+
+    const discRow = document.getElementById("discountRow");
+    if (discount > 0) {
+        discRow.style.display = "flex";
+        document.getElementById("sumDiscount").textContent = `-${discount.toLocaleString("en-US")} ج.م`;
+    } else {
+        discRow.style.display = "none";
+    }
+
+    document.getElementById("total").textContent = `${total.toLocaleString("en-US")} ج.م`;
+}
+
+function changeCartQty(i, d) {
+    cart[i].qty += d;
+    if (cart[i].qty <= 0) cart.splice(i, 1);
+    saveCart();
+    renderCartItems();
+    updateCartSummary();
+}
+
+function removeCartItem(i) {
+    cart.splice(i, 1);
+    saveCart();
+    renderCartItems();
+    updateCartSummary();
+}
+
+function clearCart() {
+    if (cart.length === 0) return;
+    cart = [];
+    saveCart();
+    renderCartItems();
+    updateCartSummary();
+}
+
+function openCartOrWhats() {
+    if (cart.length > 0) {
+        openCart();
+    } else {
+        const msg = "السلام عليكم، أريد الاستفسار عن قطع غيار موتوسيكلات.";
+        window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg), "_blank");
+    }
+}
+
+function buildInvoiceLink(data) {
+    const baseUrl = window.location.origin + window.location.pathname;
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+    return `${baseUrl}?invoice=${encodeURIComponent(encoded)}`;
+}
+
+function sendWhats() {
+    if (cart.length === 0) return showToast("السلة فاضية!");
+
+    const nameInput = document.getElementById("name");
+    const name = nameInput.value.trim();
+    if (!name) {
+        nameInput.focus();
+        return showToast("من فضلك اكتب اسم الورشة / المحل أولاً");
+    }
+
+    saveCustomer();
+    const phone = document.getElementById("phone").value.trim() || "غير مسجل";
+    const address = document.getElementById("address").value.trim() || "يتم الاتفاق عبر واتساب";
+    const subtotal = cart.reduce((a, c) => a + c.qty * c.price, 0);
+    const coupon = document.getElementById("coupon").value.trim().toUpperCase();
+    const discount = coupon === "KERO10" ? Math.round(subtotal * 0.1) : 0;
+    const total = subtotal - discount;
+
+    const invoiceData = {
+        n: name,
+        p: phone,
+        a: address,
+        d: discount,
+        dt: new Date().toLocaleDateString("ar-EG"),
+        i: cart.map(item => [item.id, item.qty])
+    };
+    const invoiceUrl = buildInvoiceLink(invoiceData);
+
+    let msg = "طلب جديد من متجر كيرو 🏍️\n\n";
+    msg += `اسم الورشة / المحل: ${name}\n`;
+    msg += `رقم الموبايل: ${phone}\n`;
+    msg += `العنوان: ${address}\n`;
+    msg += "----------------\nالمنتجات:\n\n";
+    cart.forEach(item => {
+        msg += `الكود: ${item.code || item.id}\n`;
+        msg += `المنتج: ${item.name} × ${item.qty} = ${item.qty * item.price} ج.م\n\n`;
+    });
+    if (discount > 0) msg += `الخصم (KERO10): -${discount} ج.م\n\n`;
+    msg += `الإجمالي النهائي: ${total} ج.م\n`;
+    msg += "الشحن: يتم الاتفاق عبر واتساب\n\n";
+    msg += "----------------\n";
+    msg += `📄 رابط تحميل فاتورة PDF:\n${invoiceUrl}\n\n`;
+    msg += "شكراً ليك ❤️";
+
+    window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg), "_blank");
+}
+
+/* ===== نافذة اختيار العدد ===== */
+function openQtyModal(id) {
+    const p = products.find(x => x.id === id);
+    if (!p || p.status === "out") return;
+    selectedModalId = id;
+
+    document.getElementById("qmImg").src = p.imgs[0];
+    document.getElementById("qmName").textContent = p.name;
+    document.getElementById("qmPrice").textContent = `${p.price} ج.م للقطعة`;
+    document.getElementById("qmQty").value = 1;
+    updateModalSubtotal();
+
+    document.getElementById("qtyModal").classList.add("open");
+    setTimeout(() => document.getElementById("qmQty").select(), 100);
+}
+
+function closeQtyModal() {
+    document.getElementById("qtyModal").classList.remove("open");
+}
+
+function changeModalQty(delta) {
+    const input = document.getElementById("qmQty");
+    let v = (parseInt(input.value) || 1) + delta;
+    if (v < 1) v = 1;
+    input.value = v;
+    updateModalSubtotal();
+}
+
+function setModalQty(v) {
+    document.getElementById("qmQty").value = v;
+    updateModalSubtotal();
+}
+
+function updateModalSubtotal() {
+    const p = products.find(x => x.id === selectedModalId);
+    if (!p) return;
+    const qty = Math.max(1, parseInt(document.getElementById("qmQty").value) || 1);
+    document.getElementById("qmSubtotal").textContent = `${qty * p.price} ج.م`;
+}
+
+function confirmAddFromModal() {
+    const qty = Math.max(1, parseInt(document.getElementById("qmQty").value) || 1);
+    addToCart(selectedModalId, qty);
+    closeQtyModal();
+}
+
+/* ===== تحميل قائمة المنتجات PDF ===== */
+function downloadProductsPDF() {
+    if (typeof html2pdf === "undefined") {
+        return showToast("تأكد من الاتصال بالإنترنت لتحميل مكتبة الـ PDF");
+    }
+
+    showToast("جاري تجهيز ملف الـ PDF...");
+
+    const rows = products.map((p, i) => `
+        <tr style="background:${i % 2 === 0 ? "#ffffff" : "#f8f9fa"};break-inside:avoid;">
+            <td style="padding:9px;border:1px solid #ddd;text-align:center;font-weight:bold;">${p.code}</td>
+            <td style="padding:9px;border:1px solid #ddd;text-align:right;">${p.name}</td>
+            <td style="padding:9px;border:1px solid #ddd;text-align:center;font-weight:bold;">${p.priceSmall} ج.م</td>
+            <td style="padding:9px;border:1px solid #ddd;text-align:center;color:#1b963f;font-weight:bold;">${p.priceLarge} ج.م</td>
+        </tr>
+    `).join("");
+
+    const today = new Date().toLocaleDateString("ar-EG");
+
+    const wrapper = document.createElement("div");
+    wrapper.dir = "rtl";
+    wrapper.style.padding = "20px";
+    wrapper.style.fontFamily = "Tahoma, Arial, sans-serif";
+    wrapper.style.color = "#14171a";
+    wrapper.innerHTML = `
+        <div style="text-align:center;margin-bottom:16px;border-bottom:2px solid #22b14c;padding-bottom:10px;">
+            <h2 style="margin:0;color:#1f2328;">متجر كيرو لقطع غيار الموتوسيكلات</h2>
+            <p style="margin:6px 0 0;color:#666;font-size:13px;">قائمة أسعار الجملة • تاريخ التحديث: ${today}</p>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;">
+            <thead>
+                <tr style="background:#1f2328;color:#fff;">
+                    <th style="padding:9px;border:1px solid #1f2328;width:20%;">الكود</th>
+                    <th style="padding:9px;border:1px solid #1f2328;width:44%;">الاسم</th>
+                    <th style="padding:9px;border:1px solid #1f2328;width:18%;">كمية صغيرة</th>
+                    <th style="padding:9px;border:1px solid #1f2328;width:18%;">كمية كبيرة</th>
+                </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+        </table>
+    `;
+
+    html2pdf().set({
+        margin: 10,
+        filename: "kero-moto-prices.pdf",
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+    }).from(wrapper).save().then(() => {
+        showToast("تم تحميل ملف PDF بنجاح ✅");
+    });
+}
+
+/* ===== تحميل فاتورة PDF من الرابط ===== */
+function downloadInvoicePDF(inv) {
+    if (typeof html2pdf === "undefined") {
+        return showToast("تأكد من الاتصال بالإنترنت لتحميل مكتبة PDF");
+    }
+
+    const items = (inv.i || []).map(([id, qty]) => {
+        const p = products.find(x => x.id === id);
+        return p ? { code: p.code, name: p.name, price: p.price, qty } : null;
+    }).filter(Boolean);
+
+    const subtotal = items.reduce((a, c) => a + c.qty * c.price, 0);
+    const discount = inv.d || 0;
+    const total = subtotal - discount;
+
+    const rows = items.map((c, idx) => `
+        <tr style="background:${idx % 2 === 0 ? "#fff" : "#f8f9fa"};break-inside:avoid;">
+            <td style="padding:9px;border:1px solid #ddd;text-align:center;">${c.code}</td>
+            <td style="padding:9px;border:1px solid #ddd;text-align:right;">${c.name}</td>
+            <td style="padding:9px;border:1px solid #ddd;text-align:center;">${c.qty}</td>
+            <td style="padding:9px;border:1px solid #ddd;text-align:center;">${c.price} ج.م</td>
+            <td style="padding:9px;border:1px solid #ddd;text-align:center;font-weight:bold;">${c.qty * c.price} ج.م</td>
+        </tr>
+    `).join("");
+
+    const wrapper = document.createElement("div");
+    wrapper.dir = "rtl";
+    wrapper.style.cssText = "padding:20px;font-family:Tahoma,Arial,sans-serif;color:#14171a;";
+    wrapper.innerHTML = `
+        <div style="text-align:center;border-bottom:2px solid #22b14c;padding-bottom:10px;margin-bottom:14px;">
+            <h2 style="margin:0;">فاتورة طلب - متجر كيرو</h2>
+            <p style="margin:4px 0 0;color:#666;font-size:13px;">التاريخ: ${inv.dt || new Date().toLocaleDateString("ar-EG")}</p>
+        </div>
+        <div style="margin-bottom:14px;font-size:13px;line-height:1.8;background:#f8f9fa;padding:10px;border-radius:8px;">
+            <div><b>اسم الورشة / المحل:</b> ${inv.n}</div>
+            <div><b>رقم الموبايل:</b> ${inv.p}</div>
+            <div><b>العنوان:</b> ${inv.a}</div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:13px;">
+            <thead>
+                <tr style="background:#1f2328;color:#fff;">
+                    <th style="padding:9px;border:1px solid #1f2328;">الكود</th>
+                    <th style="padding:9px;border:1px solid #1f2328;">المنتج</th>
+                    <th style="padding:9px;border:1px solid #1f2328;">الكمية</th>
+                    <th style="padding:9px;border:1px solid #1f2328;">السعر</th>
+                    <th style="padding:9px;border:1px solid #1f2328;">الإجمالي</th>
+                </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+        </table>
+        <div style="margin-top:14px;text-align:left;font-size:14px;line-height:1.9;">
+            <div>المجموع الفرعي: <b>${subtotal} ج.م</b></div>
+            ${discount > 0 ? `<div style="color:#1b963f;">الخصم: <b>-${discount} ج.م</b></div>` : ""}
+            <div style="font-size:17px;border-top:2px solid #1f2328;padding-top:6px;margin-top:6px;">
+                الإجمالي النهائي: <b>${total} ج.م</b>
+            </div>
+        </div>
+    `;
+
+    html2pdf().set({
+        margin: 10,
+        filename: `invoice-${inv.n || "kero"}.pdf`,
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        pagebreak: { mode: ["avoid-all", "css", "legacy"] }
+    }).from(wrapper).save();
+}
+
+let invoiceChecked = false;
+function checkInvoiceFromURL() {
+    if (invoiceChecked) return;
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get("invoice");
+    if (!raw) return;
+    invoiceChecked = true;
+
+    try {
+        const inv = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(raw)))));
+        showToast("جاري تجهيز فاتورة PDF...");
+        setTimeout(() => downloadInvoicePDF(inv), 500);
+    } catch (e) {
+        showToast("تعذر قراءة بيانات الفاتورة من الرابط");
+    }
+}
+
+function goTab(tab, el) {
+    document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+    if (el) el.classList.add("active");
+
+    document.getElementById("productView")?.classList.remove("active");
+    document.getElementById("cartView")?.classList.remove("active");
+    document.getElementById("accountModal")?.classList.remove("open");
+    document.getElementById("qtyModal")?.classList.remove("open");
+
+    document.getElementById("homeView")?.classList.add("active");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* ===== التشغيل الأولي ===== */
+updateBadges();
+loadCustomer();
+loadFromSupabase();

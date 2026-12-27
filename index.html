@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كيرو MOTO | قطع غيار موتوسيكلات</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- ===== الشاشة الرئيسية ===== -->
+    <div id="homeView" class="view active">
+        <header class="top-header">
+            <div class="brand-logo" onclick="resetFilters()">
+                <div class="logo-badge">
+                    <div class="logo-icon">
+                        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="5.5" cy="17.5" r="3.5"></circle>
+                            <circle cx="18.5" cy="17.5" r="3.5"></circle>
+                            <path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2"></path>
+                        </svg>
+                    </div>
+                    <div class="logo-info">
+                        <div class="logo-title">
+                            <strong>كيرو</strong>
+                            <span class="moto-tag">MOTO</span>
+                        </div>
+                        <span class="logo-sub">قطع غيار موتوسيكلات</span>
+                        <small class="logo-brands">دايون • هوجن • حلاوة</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <button class="icon-btn cart-btn" onclick="openCart()" aria-label="السلة">
+                    <span class="cart-badge" id="cartBadge">0</span>
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="9" cy="21" r="1"></circle>
+                        <circle cx="20" cy="21" r="1"></circle>
+                        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                    </svg>
+                    <small>السلة</small>
+                </button>
+                <button class="icon-btn" onclick="alert('لا توجد إشعارات جديدة حالياً')" aria-label="الإشعارات">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <section class="search-section">
+            <div class="search-box">
+                <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#666"
+                    stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input id="search" type="text" placeholder="ابحث عن قطعة... اسم، كود، أو موديل" oninput="render()">
+                <button class="search-btn" onclick="render()">بحث</button>
+            </div>
+        </section>
+
+        <section class="filters-section" id="filtersSection">
+            <div class="filter-group">
+                <div class="filter-header">
+                    <span class="filter-title">🏍️ نوع الموتوسيكل</span>
+                    <button class="clear-link" onclick="setFilter('bike', 'الكل')">الكل</button>
+                </div>
+                <div class="chips-row" id="bikeChips"></div>
+            </div>
+
+            <div class="filter-group">
+                <div class="filter-header">
+                    <span class="filter-title">▦ فئة المنتج</span>
+                    <button class="clear-link" onclick="setFilter('cat', 'الكل')">الكل</button>
+                </div>
+                <div class="chips-row" id="catChips"></div>
+            </div>
+
+            <div class="filter-group">
+                <div class="filter-header">
+                    <span class="filter-title">🏢 الشركة</span>
+                    <button class="clear-link" onclick="setFilter('brand', 'الكل')">الكل</button>
+                </div>
+                <div class="chips-row" id="brandChips"></div>
+            </div>
+        </section>
+
+        <section class="products-meta">
+            <div>
+                <h2>المنتجات</h2>
+                <small id="productCount">جاري التحميل...</small>
+            </div>
+            <div class="meta-actions">
+                <button class="pdf-btn" onclick="downloadProductsPDF()">📄 تحميل PDF</button>
+                <div class="sort-wrap">
+                    <select id="sortSelect" onchange="render()">
+                        <option value="default">الأحدث</option>
+                        <option value="price_asc">الأقل سعراً</option>
+                        <option value="price_desc">الأعلى سعراً</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <main class="products-grid" id="grid"></main>
+
+        <div class="whatsapp-banner" onclick="openCartOrWhats()">
+            <div class="wa-icon-circle">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="#fff">
+                    <path
+                        d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2zm0 18.14c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.264 8.264 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.82 2.42a8.183 8.183 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.23 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.7-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.84-.86 2.05s.88 2.38 1 2.54c.12.17 1.74 2.66 4.22 3.73.59.25 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.29z" />
+                </svg>
+            </div>
+            <div class="wa-text">
+                <strong>اطلب عبر واتساب</strong>
+                <small>رد سريع • للاستفسار والطلبات</small>
+            </div>
+            <span class="wa-arrow">‹</span>
+        </div>
+    </div>
+
+    <!-- ===== شاشة تفاصيل المنتج ===== -->
+    <div id="productView" class="view">
+        <header class="detail-header">
+            <button class="circle-btn" onclick="closeProductDetail()" aria-label="رجوع">›</button>
+            <div class="detail-brand-title">قطع غيار • كيرو</div>
+            <div class="header-actions">
+                <button class="circle-btn cart-btn-sm" onclick="openCart()">
+                    <span class="cart-badge" id="cartBadgeDetail">0</span>
+                    🛒
+                </button>
+                <button class="circle-btn"
+                    onclick="closeProductDetail(); document.getElementById('search').focus();">🔍</button>
+            </div>
+        </header>
+
+        <nav class="breadcrumb" id="pdBreadcrumb"></nav>
+
+        <div class="pd-gallery">
+            <span class="discount-pill" id="pdDiscount" style="display:none"></span>
+            <button class="fav-btn" onclick="this.classList.toggle('active')" aria-label="مفضلة">♡</button>
+            <img id="pdMainImg" src="" alt="صورة المنتج">
+            <div class="gallery-counter" id="pdCounter">1 / 1</div>
+        </div>
+        <div class="pd-thumbs" id="pdThumbs"></div>
+
+        <div class="pd-info">
+            <h1 id="pdName"></h1>
+            <div class="pd-meta-row">
+                <button class="code-copy" onclick="copyCode()">
+                    <span>الكود: <b id="pdCode"></b></span>
+                    <span>📋</span>
+                </button>
+                <div class="pd-brand">البراند: <b id="pdBrand"></b></div>
+            </div>
+
+            <div class="pd-status-rating">
+                <div class="rating-box">
+                    <span class="stars">★★★★★</span>
+                    <b id="pdRating">4.8</b>
+                    <small id="pdReviews">(0 تقييم)</small>
+                </div>
+                <span class="stock-pill" id="pdStockPill">متوفر ✓</span>
+            </div>
+
+            <div class="pd-price-card">
+                <div class="price-main-wrap">
+                    <strong class="price-now" id="pdPriceNow"></strong>
+                    <del class="price-old" id="pdPriceOld" style="display:none"></del>
+                    <span class="save-pill" id="pdSavePill" style="display:none"></span>
+                </div>
+                <small class="tax-note">ⓘ السعر شامل</small>
+            </div>
+
+            <div class="specs-card">
+                <div class="card-head">
+                    <h3>| المواصفات</h3>
+                    <span class="green-link">عرض الكل ›</span>
+                </div>
+                <div class="specs-list" id="pdSpecs"></div>
+            </div>
+
+            <div class="pd-qty-box">
+                <label>الكمية</label>
+                <div class="qty-row">
+                    <div class="qty-control">
+                        <button onclick="changeDetailQty(-1)">−</button>
+                        <input id="pdQty" type="number" value="1" min="1" inputmode="numeric">
+                        <button onclick="changeDetailQty(1)">+</button>
+                    </div>
+                    <span class="shipping-note">🚚 شحن سريع خلال 24 ساعة</span>
+                </div>
+                <div class="quick-qty">
+                    <button onclick="setDetailQty(1)">1</button>
+                    <button onclick="setDetailQty(10)">10</button>
+                    <button onclick="setDetailQty(50)">50</button>
+                    <button onclick="setDetailQty(100)">100</button>
+                </div>
+                <button class="btn-green-lg" id="pdAddBtn" onclick="addFromDetail()">🛒 أضف للسلة</button>
+            </div>
+
+            <div class="desc-card">
+                <div class="card-head">
+                    <h3>الوصف |</h3>
+                </div>
+                <p id="pdDesc" class="desc-text clamped"></p>
+                <button class="read-more-btn" id="readMoreBtn" onclick="toggleDesc()">اقرأ المزيد ⌄</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== الشريط السفلي الثابت ===== -->
+    <nav class="bottom-nav">
+        <button class="nav-item active" onclick="goTab('home', this)">
+            <span>🏠</span>
+            <small>الرئيسية</small>
+        </button>
+        <button class="nav-item" onclick="openAccountModal()">
+            <span>👤</span>
+            <small>حسابي</small>
+        </button>
+    </nav>
+
+    <!-- ===== شاشة سلة المشتريات الكاملة ===== -->
+    <div id="cartView" class="view cart-view">
+        <header class="cart-header">
+            <div class="cart-header-badge-wrap">
+                <span class="cart-badge green" id="cartBadgePage">0</span>
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="9" cy="21" r="1"></circle>
+                    <circle cx="20" cy="21" r="1"></circle>
+                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                </svg>
+            </div>
+            <div class="cart-header-title">
+                <h2>سلة المشتريات</h2>
+                <small>مراجعة الطلب قبل الإرسال</small>
+            </div>
+            <button class="cart-back-btn" onclick="closeCart()" aria-label="رجوع">←</button>
+        </header>
+
+        <div class="cart-status-bar">
+            <span class="cart-updated">🕒 آخر تحديث: <b id="cartLastUpdate">اليوم</b></span>
+            <span class="cart-live-pill"><span class="dot"></span> أسعار محدثة</span>
+        </div>
+
+        <div class="cart-body">
+            <div id="cartItems" class="cart-items-list"></div>
+
+            <div class="order-info-card">
+                <div class="order-info-head">
+                    <span>🏪</span>
+                    <h3>بيانات الطلب</h3>
+                </div>
+                <p class="saved-msg" id="savedMsg" style="display:none">✅ بياناتك محفوظة، مش هتحتاج تكتبها تاني</p>
+
+                <label class="field-label">اسم الورشة / المحل <span class="req">*</span></label>
+                <div class="input-with-icon">
+                    <span class="in-icon">🏢</span>
+                    <input id="name" placeholder="اكتب اسم الورشة أو المحل هنا..." oninput="saveCustomer()">
+                </div>
+                <small class="field-hint">✓ يصلنا الطلب باسم الورشة أو المحل الخاص بك</small>
+
+                <label class="field-label">رقم الموبايل</label>
+                <div class="input-with-icon">
+                    <span class="in-icon">📞</span>
+                    <input id="phone" placeholder="01xxxxxxxxx" inputmode="tel" oninput="saveCustomer()">
+                </div>
+
+                <label class="field-label">العنوان بالتفصيل</label>
+                <textarea id="address" class="cart-textarea" placeholder="المدينة / المنطقة / الشارع..."
+                    oninput="saveCustomer()"></textarea>
+
+                <label class="field-label">كود خصم ( اختياري )</label>
+                <div class="input-with-icon">
+                    <span class="in-icon">🏷️</span>
+                    <input id="coupon" placeholder="جرب KERO10" oninput="updateCartSummary()">
+                </div>
+            </div>
+
+            <div class="order-summary-card">
+                <div class="sum-row">
+                    <span>عدد المنتجات</span>
+                    <b id="sumCount">0 قطع</b>
+                </div>
+                <div class="sum-row">
+                    <span>المجموع الفرعي</span>
+                    <b id="sumSubtotal">0 ج.م</b>
+                </div>
+                <div class="sum-row" id="discountRow" style="display:none">
+                    <span>الخصم (KERO10)</span>
+                    <b class="text-green" id="sumDiscount">-0 ج.م</b>
+                </div>
+                <div class="sum-row">
+                    <span>🚚 الشحن / التوصيل</span>
+                    <b class="text-green">يتم الاتفاق عبر واتساب</b>
+                </div>
+
+                <div class="sum-divider"></div>
+
+                <div class="sum-total-row">
+                    <div>
+                        <strong>الإجمالي</strong>
+                        <small>شامل الضريبة - الدفع عند الاستلام أو حسب الاتفاق</small>
+                    </div>
+                    <strong class="total-amount" id="total">0 ج.م</strong>
+                </div>
+
+                <button class="btn-wa-submit" onclick="sendWhats()">
+                    <span class="wa-circle-sm">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="#fff">
+                            <path
+                                d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2zm0 18.14c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.264 8.264 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.82 2.42a8.183 8.183 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.23 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.7-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.84-.86 2.05s.88 2.38 1 2.54c.12.17 1.74 2.66 4.22 3.73.59.25 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.29z" />
+                        </svg>
+                    </span>
+                    <span class="wa-btn-label">ابعت الطلب واتساب</span>
+                    <span class="wa-btn-arrow">←</span>
+                </button>
+
+                <p class="cart-secure-note">🛡️ سيتم إرسال تفاصيل الطلب كما هي للمتجر عبر واتساب</p>
+                <button class="btn-soft clear-cart-link" onclick="clearCart()">مسح السلة بالكامل</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== نافذة حسابي ===== -->
+    <div class="modal" id="accountModal" onclick="if(event.target==this) closeAccountModal()">
+        <div class="sheet">
+            <div class="sheet-handle"></div>
+            <h3>بياناتي المحفوظة 👤</h3>
+            <input id="accName" placeholder="اسمك">
+            <input id="accPhone" placeholder="رقم موبايلك" inputmode="tel">
+            <textarea id="accAddress" placeholder="العنوان بالتفصيل"></textarea>
+            <button class="btn-green-lg" onclick="saveAccountFromModal()">حفظ البيانات</button>
+            <button class="btn-dark" style="margin-top:8px;width:100%" onclick="closeAccountModal()">إغلاق</button>
+        </div>
+    </div>
+
+    <!-- ===== نافذة اختيار العدد ===== -->
+    <div class="modal" id="qtyModal" onclick="if(event.target==this) closeQtyModal()">
+        <div class="sheet qty-sheet">
+            <div class="sheet-handle"></div>
+            <div class="qty-head">
+                <img id="qmImg" src="" alt="">
+                <div>
+                    <h3 id="qmName"></h3>
+                    <div class="qty-price" id="qmPrice"></div>
+                </div>
+            </div>
+
+            <label class="qty-label">اكتب العدد اللي انت عايزه:</label>
+            <div class="qty-control qty-control-lg">
+                <button onclick="changeModalQty(-1)">−</button>
+                <input id="qmQty" type="number" value="1" min="1" inputmode="numeric" oninput="updateModalSubtotal()">
+                <button onclick="changeModalQty(1)">+</button>
+            </div>
+
+            <div class="quick-qty">
+                <button onclick="setModalQty(1)">1</button>
+                <button onclick="setModalQty(10)">10</button>
+                <button onclick="setModalQty(50)">50</button>
+                <button onclick="setModalQty(100)">100</button>
+            </div>
+
+            <div class="total-bar">
+                <span>الإجمالي لهذا المنتج:</span>
+                <strong id="qmSubtotal">0 ج.م</strong>
+            </div>
+
+            <button class="btn-green-lg" onclick="confirmAddFromModal()">تأكيد - أضف للسلة 🛒</button>
+            <button class="btn-soft" style="width:100%;margin-top:8px" onclick="closeQtyModal()">إلغاء</button>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="app.js"></script>
+
+</body>
+
+</html>
