@@ -1,7 +1,7 @@
 const WA_NUMBER = "201555838228";
 
 const SUPABASE_URL = "https://fbwmroicojmevuuwlntz.supabase.co";
-const SUPABASE_KEY = "sb_publishable_uuedPJCUC9yIn5joIi6nMA_s9lsiNso";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZid21yb2ljb2ptZXZ1dXdsbnR6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0MDIzNDIsImV4cCI6MjExMzk3ODM0Mn0.pyHOi_rFUECpOMmlR9GPQoXyuAF_Onxx0Uqj_7T5q8I";
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let products = [];
