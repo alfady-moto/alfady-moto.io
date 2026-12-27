@@ -595,8 +595,7 @@ function downloadProductsPDF() {
         <tr style="background:${i % 2 === 0 ? "#ffffff" : "#f8f9fa"};break-inside:avoid;">
             <td style="padding:9px;border:1px solid #ddd;text-align:center;font-weight:bold;">${p.code}</td>
             <td style="padding:9px;border:1px solid #ddd;text-align:right;">${p.name}</td>
-            <td style="padding:9px;border:1px solid #ddd;text-align:center;font-weight:bold;">${p.priceSmall} ج.م</td>
-            <td style="padding:9px;border:1px solid #ddd;text-align:center;color:#1b963f;font-weight:bold;">${p.priceLarge} ج.م</td>
+            <td style="padding:9px;border:1px solid #ddd;text-align:center;font-weight:bold;">${p.stock ?? 0}</td>
         </tr>
     `).join("");
 
@@ -610,15 +609,14 @@ function downloadProductsPDF() {
     wrapper.innerHTML = `
         <div style="text-align:center;margin-bottom:16px;border-bottom:2px solid #22b14c;padding-bottom:10px;">
             <h2 style="margin:0;color:#1f2328;">متجر كيرو لقطع غيار الموتوسيكلات</h2>
-            <p style="margin:6px 0 0;color:#666;font-size:13px;">قائمة أسعار الجملة • تاريخ التحديث: ${today}</p>
+            <p style="margin:6px 0 0;color:#666;font-size:13px;">قائمة المنتجات والكميات • تاريخ التحديث: ${today}</p>
         </div>
         <table style="width:100%;border-collapse:collapse;font-size:14px;">
             <thead>
                 <tr style="background:#1f2328;color:#fff;">
-                    <th style="padding:9px;border:1px solid #1f2328;width:20%;">الكود</th>
-                    <th style="padding:9px;border:1px solid #1f2328;width:44%;">الاسم</th>
-                    <th style="padding:9px;border:1px solid #1f2328;width:18%;">كمية صغيرة</th>
-                    <th style="padding:9px;border:1px solid #1f2328;width:18%;">كمية كبيرة</th>
+                    <th style="padding:9px;border:1px solid #1f2328;width:22%;">الكود</th>
+                    <th style="padding:9px;border:1px solid #1f2328;width:58%;">المنتج</th>
+                    <th style="padding:9px;border:1px solid #1f2328;width:20%;">الكمية</th>
                 </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -627,7 +625,7 @@ function downloadProductsPDF() {
 
     html2pdf().set({
         margin: 10,
-        filename: "kero-moto-prices.pdf",
+        filename: "kero-moto-products.pdf",
         image: { type: "jpeg", quality: 0.98 },
         html2canvas: { scale: 2, useCORS: true },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
@@ -635,7 +633,6 @@ function downloadProductsPDF() {
         showToast("تم تحميل ملف PDF بنجاح ✅");
     });
 }
-
 /* ===== تحميل فاتورة PDF من الرابط ===== */
 function downloadInvoicePDF(inv) {
     if (typeof html2pdf === "undefined") {
