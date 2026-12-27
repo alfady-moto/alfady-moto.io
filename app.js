@@ -633,6 +633,7 @@ function downloadProductsPDF() {
         showToast("تم تحميل ملف PDF بنجاح ✅");
     });
 }
+
 /* ===== تحميل فاتورة PDF من الرابط ===== */
 function downloadInvoicePDF(inv) {
     if (typeof html2pdf === "undefined") {
@@ -641,20 +642,14 @@ function downloadInvoicePDF(inv) {
 
     const items = (inv.i || []).map(([id, qty]) => {
         const p = products.find(x => x.id === id);
-        return p ? { code: p.code, name: p.name, price: p.price, qty } : null;
+        return p ? { code: p.code, name: p.name, qty } : null;
     }).filter(Boolean);
-
-    const subtotal = items.reduce((a, c) => a + c.qty * c.price, 0);
-    const discount = inv.d || 0;
-    const total = subtotal - discount;
 
     const rows = items.map((c, idx) => `
         <tr style="background:${idx % 2 === 0 ? "#fff" : "#f8f9fa"};break-inside:avoid;">
-            <td style="padding:9px;border:1px solid #ddd;text-align:center;">${c.code}</td>
+            <td style="padding:9px;border:1px solid #ddd;text-align:center;font-weight:bold;">${c.code}</td>
             <td style="padding:9px;border:1px solid #ddd;text-align:right;">${c.name}</td>
-            <td style="padding:9px;border:1px solid #ddd;text-align:center;">${c.qty}</td>
-            <td style="padding:9px;border:1px solid #ddd;text-align:center;">${c.price} ج.م</td>
-            <td style="padding:9px;border:1px solid #ddd;text-align:center;font-weight:bold;">${c.qty * c.price} ج.م</td>
+            <td style="padding:9px;border:1px solid #ddd;text-align:center;font-weight:bold;">${c.qty}</td>
         </tr>
     `).join("");
 
@@ -674,22 +669,13 @@ function downloadInvoicePDF(inv) {
         <table style="width:100%;border-collapse:collapse;font-size:13px;">
             <thead>
                 <tr style="background:#1f2328;color:#fff;">
-                    <th style="padding:9px;border:1px solid #1f2328;">الكود</th>
-                    <th style="padding:9px;border:1px solid #1f2328;">المنتج</th>
-                    <th style="padding:9px;border:1px solid #1f2328;">الكمية</th>
-                    <th style="padding:9px;border:1px solid #1f2328;">السعر</th>
-                    <th style="padding:9px;border:1px solid #1f2328;">الإجمالي</th>
+                    <th style="padding:9px;border:1px solid #1f2328;width:22%;">الكود</th>
+                    <th style="padding:9px;border:1px solid #1f2328;width:58%;">المنتج</th>
+                    <th style="padding:9px;border:1px solid #1f2328;width:20%;">الكمية</th>
                 </tr>
             </thead>
             <tbody>${rows}</tbody>
         </table>
-        <div style="margin-top:14px;text-align:left;font-size:14px;line-height:1.9;">
-            <div>المجموع الفرعي: <b>${subtotal} ج.م</b></div>
-            ${discount > 0 ? `<div style="color:#1b963f;">الخصم: <b>-${discount} ج.م</b></div>` : ""}
-            <div style="font-size:17px;border-top:2px solid #1f2328;padding-top:6px;margin-top:6px;">
-                الإجمالي النهائي: <b>${total} ج.م</b>
-            </div>
-        </div>
     `;
 
     html2pdf().set({
@@ -730,9 +716,7 @@ function goTab(tab, el) {
 
     document.getElementById("homeView")?.classList.add("active");
     window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-/* ===== التشغيل الأولي ===== */
+}/* ===== التشغيل الأولي ===== */
 updateBadges();
 loadCustomer();
 loadFromSupabase();
