@@ -26,10 +26,29 @@ async function loadFromSupabase() {
         grid.innerHTML = `<p style="padding:20px;grid-column:1/-1;text-align:center;color:#666">جاري تحميل المنتجات...</p>`;
     }
 
-    const [{ data: prods, error: pErr }, { data: opts, error: oErr }] = await Promise.all([
-        sb.from("products").select("*").order("id", { ascending: false }),
-        sb.from("options").select("*")
-    ]);
+    let prods = [];
+    let pErr = null;
+    let from = 0;
+    const batchSize = 1000;
+
+    while (true) {
+        const { data, error } = await sb
+            .from("products")
+            .select("*")
+            .order("id", { ascending: false })
+            .range(from, from + batchSize - 1);
+
+        if (error) {
+            pErr = error;
+            break;
+        }
+        if (!data || data.length === 0) break;
+        prods = prods.concat(data);
+        if (data.length < batchSize) break;
+        from += batchSize;
+    }
+
+    const { data: opts, error: oErr } = await sb.from("options").select("*");
 
     if (pErr) {
         console.error("خطأ في تحميل المنتجات:", pErr);
@@ -37,7 +56,6 @@ async function loadFromSupabase() {
         if (grid) grid.innerHTML = `<p style="padding:20px;grid-column:1/-1;text-align:center;color:#dc2626">تأكد من الاتصال بالإنترنت وأعد تحميل الصفحة</p>`;
         return;
     }
-
     products = (prods || []).map(p => {
         const stock = Number(p.stock ?? 0);
         const priceSmall = Number(p.price_small ?? 0);
@@ -215,11 +233,47 @@ function getStatusMeta(status) {
     return { text: "متوفر ✓", cls: "status-available", pill: "" };
 }
 
+let filteredList = [];
+let renderedCount = 0;
+const PAGE_SIZE = 24;
+let scrollBound = false;
+
+function buildProductCard(p) {
+    const st = getStatusMeta(p.status);
+    const isOut = p.status === "out";
+    return `
+    <article class="product-card">
+        <div class="card-top" onclick="openProductDetail(${p.id})">
+            <div class="card-img-wrap">
+                <span class="status-badge ${st.cls}">${st.text}</span>
+                <img src="${p.imgs[0]}" alt="${p.name}" loading="lazy" decoding="async">
+            </div>
+            <div class="card-info">
+                <h3>${p.name}</h3>
+                <span class="card-code">كود: ${p.code}</span>
+                <div class="card-price">${p.price} ج.م</div>
+            </div>
+        </div>
+        <button class="card-add-btn" ${isOut ? "disabled" : ""} onclick="openQtyModal(${p.id})">
+            ${isOut ? "غير متوفر" : "أضف للسلة 🛒"}
+        </button>
+    </article>`;
+}
+
+function renderMore() {
+    const grid = document.getElementById("grid");
+    if (!grid || renderedCount >= filteredList.length) return;
+
+    const nextBatch = filteredList.slice(renderedCount, renderedCount + PAGE_SIZE);
+    grid.insertAdjacentHTML("beforeend", nextBatch.map(buildProductCard).join(""));
+    renderedCount += nextBatch.length;
+}
+
 function render() {
     const q = normalize(document.getElementById("search").value);
     const sort = document.getElementById("sortSelect").value;
 
-    let list = products.filter(p => {
+    filteredList = products.filter(p => {
         const matchBike = filters.bike === "الكل" || p.bike === filters.bike;
         const matchCat = filters.cat === "الكل" || p.cat === filters.cat;
         const matchBrand = filters.brand === "الكل" || p.brand === filters.brand;
@@ -232,35 +286,33 @@ function render() {
         return matchBike && matchCat && matchBrand && matchSearch;
     });
 
-    if (sort === "price_asc") list.sort((a, b) => a.price - b.price);
-    if (sort === "price_desc") list.sort((a, b) => b.price - a.price);
+    if (sort === "price_asc") filteredList.sort((a, b) => a.price - b.price);
+    if (sort === "price_desc") filteredList.sort((a, b) => b.price - a.price);
 
-    document.getElementById("productCount").textContent = `${list.length} منتجات`;
+    document.getElementById("productCount").textContent = `${filteredList.length} منتجات`;
 
-    document.getElementById("grid").innerHTML = list.map(p => {
-        const st = getStatusMeta(p.status);
-        const isOut = p.status === "out";
-        return `
-        <article class="product-card">
-            <div class="card-top" onclick="openProductDetail(${p.id})">
-                <div class="card-img-wrap">
-                    <span class="status-badge ${st.cls}">${st.text}</span>
-                    <img src="${p.imgs[0]}" alt="${p.name}">
-                </div>
-                <div class="card-info">
-                    <h3>${p.name}</h3>
-                    <span class="card-code">كود: ${p.code}</span>
-                    <div class="card-price">${p.price} ج.م</div>
-                </div>
-            </div>
-            <button class="card-add-btn" ${isOut ? "disabled" : ""} onclick="openQtyModal(${p.id})">
-                ${isOut ? "غير متوفر" : "أضف للسلة 🛒"}
-            </button>
-        </article>`;
-    }).join("") || `<p style="padding:20px;grid-column:1/-1;text-align:center;color:#666">مفيش منتجات مطابقة حالياً</p>`;
+    const grid = document.getElementById("grid");
+    renderedCount = 0;
+
+    if (!filteredList.length) {
+        grid.innerHTML = `<p style="padding:20px;grid-column:1/-1;text-align:center;color:#666">مفيش منتجات مطابقة حالياً</p>`;
+        return;
+    }
+
+    grid.innerHTML = "";
+    renderMore();
+
+    if (!scrollBound) {
+        scrollBound = true;
+        window.addEventListener("scroll", () => {
+            if (grid.offsetParent === null) return;
+            if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 600) {
+                renderMore();
+            }
+        });
+    }
 }
-
-/* ===== شاشة تفاصيل المنتج ===== */
+    /* ===== شاشة تفاصيل المنتج ===== */
 function openProductDetail(id) {
     const p = products.find(x => x.id === id);
     if (!p) return;
