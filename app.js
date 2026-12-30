@@ -11,6 +11,17 @@ let filters = { bike: "الكل", cat: "الكل", brand: "الكل" };
 let currentDetailId = null;
 let selectedModalId = null;
 
+let WHOLESALE_MIN_QTY = 10; // قيمة افتراضية لحين التحميل من الأدمن
+
+function getUnitPrice(p, qty) {
+    if (!p) return 0;
+    const small = Number(p.priceSmall ?? p.price ?? 0);
+    const large = Number(p.priceLarge ?? small);
+    return (qty >= WHOLESALE_MIN_QTY && large > 0) ? large : small;
+}
+const CACHE_KEY = "kero_store_cache_v1";
+const CACHE_TTL = 10 * 60 * 1000; // 10 دقائق (تقدر تغيّر الـ 10 لأي رقم دقائق)
+
 function getStatusFromStock(stock, fallbackStatus) {
     if (typeof stock === "number" && !Number.isNaN(stock)) {
         if (stock <= 0) return "out";
@@ -25,7 +36,36 @@ async function loadFromSupabase() {
     if (grid && !products.length) {
         grid.innerHTML = `<p style="padding:20px;grid-column:1/-1;text-align:center;color:#666">جاري تحميل المنتجات...</p>`;
     }
+    // 1. محاولة القراءة من الكاش أولاً
+    try {
+        const rawCache = localStorage.getItem(CACHE_KEY);
+        if (rawCache) {
+            const cached = JSON.parse(rawCache);
+            if (cached && cached.ts && (Date.now() - cached.ts < CACHE_TTL) && Array.isArray(cached.products)) {
+                products = cached.products;
+                optionsData = cached.optionsData || { bike: [], cat: [], brand: [] };
+                const annBar = document.getElementById("announcementBar");
 
+                if (annBar) {
+                    if (cached.announcement && cached.announcement.trim()) {
+                        annBar.textContent = cached.announcement;
+                        annBar.style.display = "block";
+                    } else {
+                        annBar.style.display = "none";
+                    }
+                }
+
+                if (cached.wholesaleMinQty) WHOLESALE_MIN_QTY = Number(cached.wholesaleMinQty);
+
+                renderFilterChips();
+                render();
+                checkInvoiceFromURL();
+                return;
+            }
+        }
+    } catch (e) {
+        localStorage.removeItem(CACHE_KEY);
+    }
     let prods = [];
     let pErr = null;
     let from = 0;
@@ -80,7 +120,7 @@ async function loadFromSupabase() {
             desc: p.description || "",
             imgs: Array.isArray(p.imgs) && p.imgs.length
                 ? p.imgs
-                : ["https://picsum.photos/seed/" + encodeURIComponent(p.code || p.id) + "/500/400"]
+                : ["https://placehold.co/500x400/f3f4f6/6b7280?text=No+Image"]
         };
     });
 
@@ -88,12 +128,44 @@ async function loadFromSupabase() {
         optionsData.bike = opts.filter(o => o.type === "bike").map(o => o.value);
         optionsData.cat = opts.filter(o => o.type === "cat").map(o => o.value);
         optionsData.brand = opts.filter(o => o.type === "brand").map(o => o.value);
+
+        const ann = opts.find(o => o.type === "announcement");
+        const annBar = document.getElementById("announcementBar");
+        if (annBar) {
+            if (ann && ann.value && ann.value.trim()) {
+                annBar.textContent = ann.value;
+                annBar.style.display = "block";
+            } else {
+                annBar.style.display = "none";
+            }
+        }
+
+        const wsOpt = opts.find(o => o.type === "wholesale_min_qty");
+        if (wsOpt && Number(wsOpt.value) >= 1) {
+            WHOLESALE_MIN_QTY = Number(wsOpt.value);
+        }
     }
+    // 2. حفظ البيانات الجديدة في الكاش
+    try {
+        const annObj = (!oErr && opts) ? opts.find(o => o.type === "announcement") : null;
+        localStorage.setItem(CACHE_KEY, JSON.stringify({
+            ts: Date.now(),
+            products,
+            optionsData,
+            announcement: annObj ? annObj.value : "",
+            wholesaleMinQty: WHOLESALE_MIN_QTY
+        }));
+
+    } catch (e) {
+        console.warn("تعذر حفظ الكاش (قد تكون المساحة ممتلئة):", e);
+    }
+
 
     renderFilterChips();
     render();
     checkInvoiceFromURL();
 }
+
 
 function normalize(text) {
     return (text || "")
@@ -175,12 +247,17 @@ function addToCart(productId, qty = 1) {
     const ex = cart.find(x => x.id === productId);
     if (ex) {
         ex.qty += qty;
+        ex.priceSmall = p.priceSmall;
+        ex.priceLarge = p.priceLarge;
+        ex.price = getUnitPrice(p, ex.qty);
     } else {
         cart.push({
             id: p.id,
             code: p.code,
             name: p.name,
-            price: p.price,
+            priceSmall: p.priceSmall,
+            priceLarge: p.priceLarge,
+            price: getUnitPrice(p, qty),
             qty,
             img: p.imgs[0],
             fits: p.fits,
@@ -191,10 +268,15 @@ function addToCart(productId, qty = 1) {
     showToast(`اتضاف ${p.name} × ${qty} للسلة 🛒`);
 }
 
+function splitValues(val) {
+    if (!val) return [];
+    return String(val).split(",").map(s => s.trim()).filter(Boolean);
+
+}
 /* ===== الفلاتر ===== */
 function renderFilterChips() {
-    const bikes = ["الكل", ...new Set([...optionsData.bike, ...products.map(p => p.bike)].filter(Boolean))];
-    const cats = ["الكل", ...new Set([...optionsData.cat, ...products.map(p => p.cat)].filter(Boolean))];
+    const bikes = ["الكل", ...new Set([...optionsData.bike, ...products.flatMap(p => splitValues(p.bike))].filter(Boolean))];
+    const cats = ["الكل", ...new Set([...optionsData.cat, ...products.flatMap(p => splitValues(p.cat))].filter(Boolean))];
     const brands = ["الكل", ...new Set([...optionsData.brand, ...products.map(p => p.brand)].filter(Boolean))];
 
     document.getElementById("bikeChips").innerHTML = bikes.map(v =>
@@ -237,7 +319,6 @@ let filteredList = [];
 let renderedCount = 0;
 const PAGE_SIZE = 24;
 let scrollBound = false;
-
 function buildProductCard(p) {
     const st = getStatusMeta(p.status);
     const isOut = p.status === "out";
@@ -251,7 +332,7 @@ function buildProductCard(p) {
             <div class="card-info">
                 <h3>${p.name}</h3>
                 <span class="card-code">كود: ${p.code}</span>
-                <div class="card-price">${p.price} ج.م</div>
+                <div class="card-price">${p.priceLarge} ج.م</div>
             </div>
         </div>
         <button class="card-add-btn" ${isOut ? "disabled" : ""} onclick="openQtyModal(${p.id})">
@@ -259,7 +340,6 @@ function buildProductCard(p) {
         </button>
     </article>`;
 }
-
 function renderMore() {
     const grid = document.getElementById("grid");
     if (!grid || renderedCount >= filteredList.length) return;
@@ -274,8 +354,8 @@ function render() {
     const sort = document.getElementById("sortSelect").value;
 
     filteredList = products.filter(p => {
-        const matchBike = filters.bike === "الكل" || p.bike === filters.bike;
-        const matchCat = filters.cat === "الكل" || p.cat === filters.cat;
+        const matchBike = filters.bike === "الكل" || splitValues(p.bike).includes(filters.bike);
+        const matchCat = filters.cat === "الكل" || splitValues(p.cat).includes(filters.cat);
         const matchBrand = filters.brand === "الكل" || p.brand === filters.brand;
         const matchSearch = !q ||
             normalize(p.name).includes(q) ||
@@ -312,7 +392,7 @@ function render() {
         });
     }
 }
-    /* ===== شاشة تفاصيل المنتج ===== */
+/* ===== شاشة تفاصيل المنتج ===== */
 function openProductDetail(id) {
     const p = products.find(x => x.id === id);
     if (!p) return;
@@ -506,12 +586,16 @@ function updateCartSummary() {
 
 function changeCartQty(i, d) {
     cart[i].qty += d;
-    if (cart[i].qty <= 0) cart.splice(i, 1);
+    if (cart[i].qty <= 0) {
+        cart.splice(i, 1);
+    } else {
+        const p = products.find(x => x.id === cart[i].id) || cart[i];
+        cart[i].price = getUnitPrice(p, cart[i].qty);
+    }
     saveCart();
     renderCartItems();
     updateCartSummary();
 }
-
 function removeCartItem(i) {
     cart.splice(i, 1);
     saveCart();
@@ -586,7 +670,7 @@ function sendWhats() {
     msg += `📄 رابط تحميل فاتورة PDF:\n${invoiceUrl}\n\n`;
     msg += "شكراً ليك ❤️";
 
-   window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg), "_blank");
+    window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg), "_blank");
 
     // تفريغ السلة والكوبون تلقائياً بعد فتح الواتساب
     clearCart();
@@ -632,7 +716,11 @@ function updateModalSubtotal() {
     const p = products.find(x => x.id === selectedModalId);
     if (!p) return;
     const qty = Math.max(1, parseInt(document.getElementById("qmQty").value) || 1);
-    document.getElementById("qmSubtotal").textContent = `${qty * p.price} ج.م`;
+    const unitPrice = getUnitPrice(p, qty);
+    const isWholesale = qty >= WHOLESALE_MIN_QTY && p.priceLarge < p.priceSmall;
+
+    document.getElementById("qmPrice").textContent = `${unitPrice} ج.م للقطعة${isWholesale ? " (سعر جملة)" : ""}`;
+    document.getElementById("qmSubtotal").textContent = `${qty * unitPrice} ج.م`;
 }
 
 function confirmAddFromModal() {

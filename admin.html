@@ -299,43 +299,59 @@
             flex-shrink: 0;
         }
 
-        /* ===== تنسيق شاشة تسجيل الدخول ===== */
+        /* ===== تنسيق شاشة تسجيل الدخول (ستايل أزرق) ===== */
         .login-card-modern {
-            max-width: 390px;
-            margin: 60px auto;
+            max-width: 400px;
+            margin: 70px auto;
             background: #ffffff;
-            border-radius: 16px;
-            padding: 32px 26px;
-            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
-            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 36px 28px;
+            box-shadow: 0 18px 40px rgba(29, 78, 216, 0.14);
+            border: 1px solid #dbeafe;
+            border-top: 5px solid #2563eb;
         }
 
         .login-header {
             text-align: center;
-            margin-bottom: 24px;
+            margin-bottom: 26px;
         }
 
         .login-header h2 {
-            margin: 0 0 6px;
-            font-size: 21px;
-            color: var(--dark);
+            margin: 0 0 8px;
+            font-size: 24px;
+            font-weight: 900;
+            color: #1e3a8a;
         }
 
         .login-header p {
             margin: 0;
             font-size: 13px;
-            color: var(--muted);
+            color: #64748b;
         }
 
         .login-field {
-            margin-bottom: 16px;
+            margin-bottom: 18px;
         }
 
         .login-field label {
             font-size: 13px;
             font-weight: 700;
-            margin-bottom: 6px;
-            color: #374151;
+            margin-bottom: 7px;
+            color: #1e40af;
+        }
+
+        .login-field input {
+            border: 1.5px solid #bfdbfe;
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 12px 14px;
+            transition: all 0.2s ease;
+        }
+
+        .login-field input:focus {
+            border-color: #2563eb;
+            background: #ffffff;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
         }
 
         .login-input-wrap {
@@ -343,17 +359,23 @@
         }
 
         .login-input-wrap input {
-            padding-left: 55px;
+            padding-left: 58px;
+        }
+
+        /* إخفاء أيقونة العين الافتراضية في المتصفح عشان متتداخلش مع زر إخفاء */
+        .login-input-wrap input::-ms-reveal,
+        .login-input-wrap input::-ms-clear {
+            display: none;
         }
 
         .toggle-pass {
             position: absolute;
-            left: 10px;
+            left: 12px;
             top: 50%;
             transform: translateY(-50%);
             background: none;
             border: 0;
-            color: var(--muted);
+            color: #2563eb;
             font-size: 12px;
             font-weight: 700;
             cursor: pointer;
@@ -361,7 +383,7 @@
         }
 
         .toggle-pass:hover {
-            color: var(--dark);
+            color: #1d4ed8;
         }
 
         .login-err {
@@ -372,25 +394,76 @@
             border-radius: 10px;
             padding: 10px;
             font-size: 13px;
-            margin-bottom: 14px;
+            margin-bottom: 16px;
             text-align: center;
         }
 
-        @media (max-width: 600px) {
-            .grid-2 {
-                grid-template-columns: 1fr;
-            }
+        .btn-blue-login {
+            width: 100%;
+            padding: 13px;
+            font-size: 15px;
+            font-weight: 800;
+            color: #ffffff;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            border: 0;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+            transition: transform 0.15s ease, box-shadow 0.2s ease;
+        }
 
-            .row {
-                flex-direction: column;
-                align-items: stretch;
-            }
+        .btn-blue-login:hover {
+            box-shadow: 0 10px 24px rgba(37, 99, 235, 0.4);
+        }
 
-            .row-btns {
-                justify-content: flex-end;
-            }
+        .btn-blue-login:active {
+            transform: scale(0.99);
+        }
+
+        /* ===== تنسيق الـ Checkboxes لاختيار متعدد ===== */
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 8px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: #f9fafb;
+            max-height: 130px;
+            overflow-y: auto;
+        }
+
+        .cb-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 5px 9px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .cb-item input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .cb-del {
+            color: var(--red);
+            font-weight: 900;
+            margin-right: 2px;
+            cursor: pointer;
+            font-size: 13px;
         }
     </style>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
 </head>
 
 <body>
@@ -398,7 +471,7 @@
         <!-- تسجيل دخول المورد -->
         <div id="loginBox" class="login-card-modern">
             <div class="login-header">
-                <h2>لوحة تحكم الفادي موتو</h2>
+                <h2>الراعي الصالح</h2>
                 <p>سجّل الدخول للمتابعة</p>
             </div>
 
@@ -413,12 +486,13 @@
                 <div class="login-field">
                     <label for="passInput">كلمة المرور</label>
                     <div class="login-input-wrap">
-                        <input id="passInput" type="password" placeholder="••••••••" required autocomplete="current-password">
+                        <input id="passInput" type="password" placeholder="••••••••" required
+                            autocomplete="current-password">
                         <button type="button" class="toggle-pass" onclick="togglePassword()">إظهار</button>
                     </div>
                 </div>
 
-                <button id="loginBtn" type="submit" class="btn btn-dark" style="width: 100%; padding: 12px; font-size: 15px;">دخول</button>
+                <button id="loginBtn" type="submit" class="btn-blue-login">دخول</button>
             </form>
         </div>
 
@@ -431,6 +505,43 @@
                     <button class="btn btn-soft" onclick="exportProducts()">نسخ JSON</button>
                     <button class="btn btn-dark" onclick="logout()">خروج</button>
                 </div>
+            </div>
+            <!-- شريط الإعلانات -->
+            <div class="card">
+                <h2>📢 شريط الإعلانات أعلى المتجر</h2>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <input id="announcementInput"
+                        placeholder="اكتب رسالة الإعلان... (مثال: خصم خاص على طلبات الجملة هذا الأسبوع)"
+                        style="flex: 1; min-width: 220px;">
+                    <button class="btn btn-green" type="button" onclick="saveAnnouncement()">حفظ وإظهار</button>
+                    <button class="btn btn-red" type="button" onclick="hideAnnouncement()">إخفاء</button>
+                </div>
+                <div id="announcementMsg" class="msg"></div>
+            </div>
+
+            <!-- الحد الأدنى لسعر الجملة -->
+            <div class="card">
+                <h2>📦 الحد الأدنى لكمية الجملة</h2>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                    <input id="wholesaleMinQtyInput" type="number" min="1" placeholder="مثلاً: 10"
+                        style="width: 140px;">
+                    <button class="btn btn-green" type="button" onclick="saveWholesaleMinQty()">حفظ</button>
+                </div>
+                <div id="wholesaleMsg" class="msg"></div>
+            </div>
+
+            <!-- رفع تحديث الأسعار والكميات من إكسل -->
+            <div class="card">
+                <h2>📊 تحديث الأسعار والكميات من إكسل</h2>
+                <p style="font-size:13px;color:#555;margin-top:0;">
+                    الأعمدة المطلوبة بالترتيب: <b>code, name, price_small, price_large, stock</b><br>
+                    (المنتج الموجود هيتحدث سعره وكميته فقط — والجديد هيتضاف بالكود والاسم).
+                </p>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                    <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv">
+                    <button class="btn btn-green" type="button" onclick="importExcelPrices()">رفع وتحديث الآن</button>
+                </div>
+                <div id="excelMsg" class="msg" style="margin-top:8px;"></div>
             </div>
 
             <!-- نموذج الإضافة والتعديل -->
@@ -449,12 +560,8 @@
                     </div>
 
                     <div>
-                        <label>نوع الموتوسيكل</label>
-                        <div class="select-with-del">
-                            <select id="bike"></select>
-                            <button class="del-opt-btn" type="button" title="حذف النوع المحدد"
-                                onclick="deleteOption('bike')">🗑️</button>
-                        </div>
+                        <label>نوع الموتوسيكل (تقدر تختار أكتر من نوع)</label>
+                        <div id="bikeChecks" class="checkbox-group"></div>
                         <div class="add-opt-row">
                             <input id="newBikeInput" placeholder="أضف نوع جديد..."
                                 onkeydown="if(event.key==='Enter'){event.preventDefault();addOption('bike');}">
@@ -463,12 +570,8 @@
                     </div>
 
                     <div>
-                        <label>الفئة</label>
-                        <div class="select-with-del">
-                            <select id="cat"></select>
-                            <button class="del-opt-btn" type="button" title="حذف الفئة المحددة"
-                                onclick="deleteOption('cat')">🗑️</button>
-                        </div>
+                        <label>الفئة (تقدر تختار أكتر من فئة)</label>
+                        <div id="catChecks" class="checkbox-group"></div>
                         <div class="add-opt-row">
                             <input id="newCatInput" placeholder="أضف فئة جديدة..."
                                 onkeydown="if(event.key==='Enter'){event.preventDefault();addOption('cat');}">
@@ -561,9 +664,9 @@
         const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
         const LIST_CONFIG = {
-            bike: { selectId: "bike", inputId: "newBikeInput", label: "نوع الموتوسيكل" },
-            cat: { selectId: "cat", inputId: "newCatInput", label: "الفئة" },
-            brand: { selectId: "brand", inputId: "newBrandInput", label: "الشركة / البراند" }
+            bike: { containerId: "bikeChecks", inputId: "newBikeInput", label: "نوع الموتوسيكل", multi: true },
+            cat: { containerId: "catChecks", inputId: "newCatInput", label: "الفئة", multi: true },
+            brand: { selectId: "brand", inputId: "newBrandInput", label: "الشركة / البراند", multi: false }
         };
 
         let optionLists = { bike: [], cat: [], brand: [] };
@@ -636,20 +739,59 @@
             optionLists.cat = (opts || []).filter(o => o.type === "cat").map(o => o.value);
             optionLists.brand = (opts || []).filter(o => o.type === "brand").map(o => o.value);
             products = prods || [];
+            const ann = (opts || []).find(o => o.type === "announcement");
+            const annInput = document.getElementById("announcementInput");
+            const wsOpt = (opts || []).find(o => o.type === "wholesale_min_qty");
+            const wsInput = document.getElementById("wholesaleMinQtyInput");
+            if (wsInput) wsInput.value = wsOpt ? wsOpt.value : 10;
+            if (annInput) annInput.value = ann ? ann.value : "";
 
             renderAllSelects();
             renderList();
             setMsg("");
         }
 
+        function parseMulti(val) {
+            if (!val) return [];
+            return String(val).split(",").map(s => s.trim()).filter(Boolean);
+        }
+
+        function getCheckedValues(type) {
+            const cfg = LIST_CONFIG[type];
+            const box = document.getElementById(cfg.containerId);
+            if (!box) return [];
+            return Array.from(box.querySelectorAll('input[type="checkbox"]:checked')).map(el => el.value);
+        }
+
+        function renderCheckGroup(type, selectedVals = []) {
+            const cfg = LIST_CONFIG[type];
+            const box = document.getElementById(cfg.containerId);
+            if (!box) return;
+
+            const list = optionLists[type];
+            const selArr = Array.isArray(selectedVals) ? selectedVals : parseMulti(selectedVals);
+            selArr.forEach(v => { if (v && !list.includes(v)) list.push(v); });
+
+            box.innerHTML = list.map(v => {
+                const checked = selArr.includes(v) ? "checked" : "";
+                const safeV = v.replace(/'/g, "\\'");
+                return `
+            <label class="cb-item">
+                <input type="checkbox" value="${v}" ${checked}>
+                <span>${v}</span>
+                <span class="cb-del" title="حذف الخيار" onclick="event.preventDefault();deleteOption('${type}','${safeV}')">×</span>
+            </label>
+        `;
+            }).join("") || "<small style='color:#6b7280'>لا توجد خيارات</small>";
+        }
+
         function renderSelect(type, selectedVal = "") {
             const cfg = LIST_CONFIG[type];
+            if (cfg.multi) return renderCheckGroup(type, selectedVal);
+
             const list = optionLists[type];
             const sel = document.getElementById(cfg.selectId);
-
-            if (selectedVal && !list.includes(selectedVal)) {
-                list.push(selectedVal);
-            }
+            if (selectedVal && !list.includes(selectedVal)) list.push(selectedVal);
 
             sel.innerHTML = list.map(v =>
                 `<option value="${v}" ${v === selectedVal ? "selected" : ""}>${v}</option>`
@@ -657,8 +799,8 @@
         }
 
         function renderAllSelects() {
-            renderSelect("bike", optionLists.bike[0] || "");
-            renderSelect("cat", optionLists.cat[0] || "");
+            renderCheckGroup("bike", []);
+            renderCheckGroup("cat", []);
             renderSelect("brand", optionLists.brand[0] || "");
         }
 
@@ -669,7 +811,13 @@
             if (!val) return setMsg(`اكتب اسم ${cfg.label} أولاً`, true);
 
             if (optionLists[type].includes(val)) {
-                document.getElementById(cfg.selectId).value = val;
+                if (cfg.multi) {
+                    const current = getCheckedValues(type);
+                    if (!current.includes(val)) current.push(val);
+                    renderCheckGroup(type, current);
+                } else {
+                    document.getElementById(cfg.selectId).value = val;
+                }
                 inp.value = "";
                 return setMsg(`"${val}" موجود بالفعل وتم اختياره`);
             }
@@ -678,15 +826,21 @@
             if (error) return setMsg("فشل الإضافة: " + error.message, true);
 
             optionLists[type].push(val);
-            renderSelect(type, val);
+            if (cfg.multi) {
+                const current = getCheckedValues(type);
+                current.push(val);
+                renderCheckGroup(type, current);
+            } else {
+                renderSelect(type, val);
+            }
             inp.value = "";
             setMsg(`تم إضافة "${val}" ✅`);
         }
 
-        async function deleteOption(type) {
+        async function deleteOption(type, specificVal = "") {
             const cfg = LIST_CONFIG[type];
             const list = optionLists[type];
-            const val = document.getElementById(cfg.selectId).value;
+            const val = specificVal || (cfg.multi ? "" : document.getElementById(cfg.selectId).value);
 
             if (!val) return;
             if (list.length <= 1) {
@@ -698,7 +852,12 @@
             if (error) return setMsg("فشل الحذف: " + error.message, true);
 
             optionLists[type] = list.filter(item => item !== val);
-            renderSelect(type, optionLists[type][0]);
+            if (cfg.multi) {
+                const current = getCheckedValues(type).filter(item => item !== val);
+                renderCheckGroup(type, current);
+            } else {
+                renderSelect(type, optionLists[type][0]);
+            }
             setMsg(`تم حذف "${val}" من ${cfg.label}`);
         }
 
@@ -772,8 +931,8 @@
             const payload = {
                 code,
                 name,
-                bike: document.getElementById("bike").value || "عام",
-                cat: document.getElementById("cat").value || "أخرى",
+                bike: getCheckedValues("bike").join(", ") || "عام",
+                cat: getCheckedValues("cat").join(", ") || "أخرى",
                 brand: document.getElementById("brand").value || "أخرى",
                 price_small: priceSmall,
                 price_large: priceLarge,
@@ -782,8 +941,7 @@
                 origin: document.getElementById("origin").value.trim(),
                 fits: document.getElementById("fits").value.trim(),
                 description: document.getElementById("desc").value.trim(),
-                imgs: currentImgs.length ? [...currentImgs] : ["https://picsum.photos/seed/" + encodeURIComponent(code) + "/500/400"],
-                updated_at: new Date().toISOString()
+                imgs: currentImgs.length ? [...currentImgs] : ["https://placehold.co/500x400/f3f4f6/6b7280?text=No+Image"], updated_at: new Date().toISOString()
             };
 
             let err = null;
@@ -803,6 +961,7 @@
             await loadAllData();
             resetForm();
             setMsg(editId ? "تم تعديل المنتج وحفظه ✅" : "تم إضافة المنتج وحفظه ✅");
+            localStorage.removeItem("kero_store_cache_v1");
         }
 
         function editProduct(id) {
@@ -825,6 +984,7 @@
             currentImgs = Array.isArray(p.imgs) ? [...p.imgs] : [];
             renderThumbs();
             window.scrollTo({ top: 0, behavior: "smooth" });
+            localStorage.removeItem("kero_store_cache_v1");
         }
 
         async function deleteProduct(id) {
@@ -833,6 +993,7 @@
             if (error) return setMsg("فشل الحذف: " + error.message, true);
             await loadAllData();
             setMsg("تم حذف المنتج");
+            localStorage.removeItem("kero_store_cache_v1");
         }
 
         function resetForm() {
@@ -886,8 +1047,193 @@
                 prompt("انسخ الكود:", json);
             }
         }
+        async function saveAnnouncement() {
+            const txt = document.getElementById("announcementInput").value.trim();
+            const msgEl = document.getElementById("announcementMsg");
+            if (!txt) return hideAnnouncement();
+
+            msgEl.style.color = "#22b14c";
+            msgEl.textContent = "جاري الحفظ...";
+
+            await sb.from("options").delete().eq("type", "announcement");
+            const { error } = await sb.from("options").insert([{ type: "announcement", value: txt }]);
+
+            if (error) {
+                msgEl.style.color = "#dc2626";
+                msgEl.textContent = "فشل الحفظ: " + error.message;
+                return;
+            }
+            msgEl.textContent = "تم حفظ الإعلان وإظهاره في المتجر ✅";
+            localStorage.removeItem("kero_store_cache_v1");
+        }
+
+        async function hideAnnouncement() {
+            const msgEl = document.getElementById("announcementMsg");
+            msgEl.style.color = "#22b14c";
+            msgEl.textContent = "جاري الإخفاء...";
+
+            const { error } = await sb.from("options").delete().eq("type", "announcement");
+            if (error) {
+                msgEl.style.color = "#dc2626";
+                msgEl.textContent = "فشل الإخفاء: " + error.message;
+                return;
+            }
+            document.getElementById("announcementInput").value = "";
+            msgEl.textContent = "تم إخفاء الشريط من المتجر";
+            localStorage.removeItem("kero_store_cache_v1");
+        }
+
+        async function saveWholesaleMinQty() {
+            const val = parseInt(document.getElementById("wholesaleMinQtyInput").value);
+            const msgEl = document.getElementById("wholesaleMsg");
+
+            if (!val || val < 1) {
+                msgEl.style.color = "#dc2626";
+                msgEl.textContent = "اكتب رقم صحيح أكبر من 0";
+                return;
+            }
+
+            msgEl.style.color = "#22b14c";
+            msgEl.textContent = "جاري الحفظ...";
+
+            await sb.from("options").delete().eq("type", "wholesale_min_qty");
+            const { error } = await sb.from("options").insert([{ type: "wholesale_min_qty", value: String(val) }]);
+
+            if (error) {
+                msgEl.style.color = "#dc2626";
+                msgEl.textContent = "فشل الحفظ: " + error.message;
+                return;
+            }
+
+            localStorage.removeItem("kero_store_cache_v1");
+            msgEl.textContent = `تم تحديث الحد الأدنى للجملة إلى ${val} قطع ✅`;
+        }
 
         if (sessionStorage.getItem("kero_admin_ok") === "1") showPanel();
+
+        async function importExcelPrices() {
+            const fileInput = document.getElementById("excelFileInput");
+            const msgEl = document.getElementById("excelMsg");
+            const file = fileInput.files[0];
+
+            if (!file) {
+                msgEl.style.color = "#dc2626";
+                msgEl.textContent = "اختار ملف الإكسل الأول";
+                return;
+            }
+
+            msgEl.style.color = "#2563eb";
+            msgEl.textContent = "جاري فحص وقراءة الملف...";
+
+            try {
+                const buffer = await file.arrayBuffer();
+                const wb = XLSX.read(buffer, { type: "array" });
+                const sheet = wb.Sheets[wb.SheetNames[0]];
+
+                // التحقق من أسماء وترتيب الأعمدة في الصف الأول
+                const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+                if (!rawRows.length) {
+                    msgEl.style.color = "#dc2626";
+                    msgEl.textContent = "الملف فاضي!";
+                    return;
+                }
+
+                const expectedCols = ["code", "name", "price_small", "price_large", "stock"];
+                const actualCols = rawRows[0].map(c => String(c).trim());
+
+                const isExactMatch =
+                    actualCols.length === expectedCols.length &&
+                    expectedCols.every((col, i) => actualCols[i] === col);
+
+                if (!isExactMatch) {
+                    msgEl.style.color = "#dc2626";
+                    msgEl.textContent = `❌ تم رفض الملف! الأعمدة المطلوبة بالترتيب: ${expectedCols.join(", ")} — والأعمدة الموجودة: ${actualCols.join(", ")}`;
+                    fileInput.value = "";
+                    return;
+                }
+
+                const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+                if (!rows.length) {
+                    msgEl.style.color = "#dc2626";
+                    msgEl.textContent = "الملف يحتوي على العناوين فقط بدون بيانات!";
+                    return;
+                }
+
+                // جلب الأكواد الموجودة حالياً في Supabase للمقارنة
+                const { data: existing, error: fetchErr } = await sb
+                    .from("products")
+                    .select("id, code");
+                if (fetchErr) throw fetchErr;
+
+                const existingMap = new Map();
+                (existing || []).forEach(p => {
+                    if (p.code) existingMap.set(String(p.code).trim(), p.id);
+                });
+
+                let updated = 0;
+                let inserted = 0;
+                let skipped = 0;
+                const toInsert = [];
+
+                for (const r of rows) {
+                    const code = String(r.code ?? "").trim();
+                    if (!code) { skipped++; continue; }
+
+                    const priceSmall = Number(r.price_small ?? 0);
+                    const priceLarge = Number(r.price_large ?? priceSmall);
+                    const stock = Number(r.stock ?? 0);
+
+                    if (existingMap.has(code)) {
+                        // منتج موجود: نحدث الأسعار والكمية فقط
+                        const id = existingMap.get(code);
+                        const { error } = await sb
+                            .from("products")
+                            .update({
+                                price_small: priceSmall,
+                                price_large: priceLarge,
+                                stock
+                            })
+                            .eq("id", id);
+                        if (error) {
+                            throw new Error("فشل تحديث " + code + ": " + error.message);
+                        }
+                        updated++;
+                    } else {
+                        // منتج جديد: نضيفه بالكود والاسم والأسعار والكمية
+                        toInsert.push({
+                            code,
+                            name: String(r.name ?? code).trim(),
+                            price_small: priceSmall,
+                            price_large: priceLarge,
+                            stock,
+                            cat: "غير مصنف",
+                            bike: "عام",
+                            brand: ""
+                        });
+                    }
+                }
+
+                // إدخال المنتجات الجديدة على دفعات
+                const batchSize = 200;
+                for (let i = 0; i < toInsert.length; i += batchSize) {
+                    const chunk = toInsert.slice(i, i + batchSize);
+                    const { error } = await sb.from("products").insert(chunk);
+                    if (error) {
+                        throw new Error("فشل إضافة الجديد: " + error.message);
+                    }
+                    inserted += chunk.length;
+                }
+
+                localStorage.removeItem("kero_store_cache_v1");
+                msgEl.style.color = "#22b14c";
+                msgEl.textContent = `تم بنجاح ✅ | تم تحديث: ${updated} منتج | تم إضافة جديد: ${inserted} منتج` + (skipped ? ` | تم تجاهل: ${skipped}` : "");
+                if (typeof loadAllData === "function") loadAllData();
+            } catch (err) {
+                msgEl.style.color = "#dc2626";
+                msgEl.textContent = "حصل خطأ: " + (err.message || err);
+            }
+        }
+
     </script>
 </body>
 
