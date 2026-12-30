@@ -586,7 +586,13 @@ function sendWhats() {
     msg += `📄 رابط تحميل فاتورة PDF:\n${invoiceUrl}\n\n`;
     msg += "شكراً ليك ❤️";
 
-    window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg), "_blank");
+   window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg), "_blank");
+
+    // تفريغ السلة والكوبون تلقائياً بعد فتح الواتساب
+    clearCart();
+    const couponInput = document.getElementById("coupon");
+    if (couponInput) couponInput.value = "";
+    showToast("تم فتح الواتساب وتفريغ السلة تلقائياً ✅");
 }
 
 /* ===== نافذة اختيار العدد ===== */
