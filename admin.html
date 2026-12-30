@@ -299,6 +299,83 @@
             flex-shrink: 0;
         }
 
+        /* ===== تنسيق شاشة تسجيل الدخول ===== */
+        .login-card-modern {
+            max-width: 390px;
+            margin: 60px auto;
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 32px 26px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+            border: 1px solid var(--border);
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .login-header h2 {
+            margin: 0 0 6px;
+            font-size: 21px;
+            color: var(--dark);
+        }
+
+        .login-header p {
+            margin: 0;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .login-field {
+            margin-bottom: 16px;
+        }
+
+        .login-field label {
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: #374151;
+        }
+
+        .login-input-wrap {
+            position: relative;
+        }
+
+        .login-input-wrap input {
+            padding-left: 55px;
+        }
+
+        .toggle-pass {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: 0;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 4px;
+        }
+
+        .toggle-pass:hover {
+            color: var(--dark);
+        }
+
+        .login-err {
+            display: none;
+            background: #fef2f2;
+            color: var(--red);
+            border: 1px solid #fecaca;
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 13px;
+            margin-bottom: 14px;
+            text-align: center;
+        }
+
         @media (max-width: 600px) {
             .grid-2 {
                 grid-template-columns: 1fr;
@@ -319,14 +396,30 @@
 <body>
     <div class="wrap">
         <!-- تسجيل دخول المورد -->
-        <div id="loginBox" class="card" style="max-width: 400px; margin: 50px auto; text-align: center;">
-            <h2>🔐 دخول المورد فقط</h2>
-            <p style="font-size: 13px; color: var(--muted); margin-top: -6px;">كلمة السر التجريبية الحالية: <b>1234</b>
-            </p>
-            <input id="passInput" type="password" placeholder="اكتب كلمة السر..."
-                onkeydown="if(event.key==='Enter') login()">
-            <button class="btn btn-dark" style="width: 100%; margin-top: 10px;" onclick="login()">دخول</button>
-            <p id="loginErr" style="color: var(--red); font-size: 13px; margin: 8px 0 0;"></p>
+        <div id="loginBox" class="login-card-modern">
+            <div class="login-header">
+                <h2>لوحة تحكم الفادي موتو</h2>
+                <p>سجّل الدخول للمتابعة</p>
+            </div>
+
+            <div id="loginErr" class="login-err"></div>
+
+            <form id="loginForm" onsubmit="event.preventDefault(); login();">
+                <div class="login-field">
+                    <label for="userInput">اسم المستخدم</label>
+                    <input id="userInput" type="text" placeholder="أدخل اسم المستخدم" required autocomplete="username">
+                </div>
+
+                <div class="login-field">
+                    <label for="passInput">كلمة المرور</label>
+                    <div class="login-input-wrap">
+                        <input id="passInput" type="password" placeholder="••••••••" required autocomplete="current-password">
+                        <button type="button" class="toggle-pass" onclick="togglePassword()">إظهار</button>
+                    </div>
+                </div>
+
+                <button id="loginBtn" type="submit" class="btn btn-dark" style="width: 100%; padding: 12px; font-size: 15px;">دخول</button>
+            </form>
         </div>
 
         <!-- لوحة التحكم -->
@@ -460,7 +553,8 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
-        const ADMIN_PASS = "1234";
+        const ADMIN_USER = "admin";
+        const ADMIN_PASS = "1234"; // غيّر كلمة المرور باللي تناسبك
         const SUPABASE_URL = "https://fbwmroicojmevuuwlntz.supabase.co";
         const SUPABASE_KEY = "sb_publishable_uuedPJCUC9yIn5joIi6nMA_s9lsiNso";
         const BUCKET = "product-images";
@@ -488,12 +582,29 @@
             el.textContent = txt;
         }
 
+        function togglePassword() {
+            const inp = document.getElementById("passInput");
+            const btn = document.querySelector(".toggle-pass");
+            const isPass = inp.type === "password";
+            inp.type = isPass ? "text" : "password";
+            btn.textContent = isPass ? "إخفاء" : "إظهار";
+        }
+
+        function showLoginErr(txt) {
+            const el = document.getElementById("loginErr");
+            el.textContent = txt;
+            el.style.display = txt ? "block" : "none";
+        }
+
         function login() {
+            const user = document.getElementById("userInput").value.trim();
             const pass = document.getElementById("passInput").value;
-            if (pass !== ADMIN_PASS) {
-                document.getElementById("loginErr").textContent = "كلمة السر غير صحيحة";
-                return;
+
+            if (user !== ADMIN_USER || pass !== ADMIN_PASS) {
+                return showLoginErr("اسم المستخدم أو كلمة المرور غير صحيحة");
             }
+
+            showLoginErr("");
             sessionStorage.setItem("kero_admin_ok", "1");
             showPanel();
         }
