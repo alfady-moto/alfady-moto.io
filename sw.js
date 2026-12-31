@@ -1,12 +1,12 @@
-const CACHE_NAME = "kero-moto-v2";
+const CACHE_NAME = "kero-moto-v3";
 const STATIC_ASSETS = [
-    "./",
-    "./index.html",
-    "./style.css",
-    "./app.js?v=2",
-    "./manifest.json",
-    "./icon-192_2.png",
-    "./icon-512_2.png"
+  "./",
+  "./index.html",
+  "./style.css",
+  "./app.js?v=2",
+  "./manifest.json",
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
