@@ -152,6 +152,7 @@ body {
     justify-content: center;
     padding: 0 4px;
 }
+
 /* ===== شريط البحث ===== */
 .search-section {
     background: var(--card);
@@ -1476,6 +1477,7 @@ body {
 .pdf-btn:active {
     transform: scale(0.97);
 }
+
 /* ===== شريط الإعلانات العلوي ===== */
 .announcement-bar {
     background: linear-gradient(90deg, #1d4ed8, #2563eb);
