@@ -627,7 +627,7 @@
                 </div>
 
                 <div style="margin-top: 10px;">
-                    <label>صور المنتج (اختار صورة من جهازك أو الصق رابط صورة)</label>
+                    <label>صور المنتج (أي صيغة — الحد الأقصى 100 كيلوبايت للصورة)</label>
                     <input id="fileInput" type="file" accept="image/*" multiple onchange="uploadImages(this)">
                     <div class="img-url-row">
                         <input id="imgUrlInput" placeholder="أو الصق رابط صورة https://...">
@@ -883,34 +883,72 @@
             inp.value = "";
             renderThumbs();
         }
-
         async function uploadImages(input) {
             const files = Array.from(input.files || []);
             if (!files.length) return;
 
-            setMsg("جاري رفع الصور...");
+            const MAX_SIZE_KB = 100;
+            const MAX_BYTES = MAX_SIZE_KB * 1024;
+            let uploadedCount = 0;
+            const rejected = [];
+
+            setMsg("جاري فحص ورفع الصور...");
             for (const file of files) {
+                if (!file.type.startsWith("image/")) {
+                    rejected.push(`${file.name} (ليست صورة)`);
+                    continue;
+                }
+
+                if (file.size > MAX_BYTES) {
+                    const sizeKB = Math.round(file.size / 1024);
+                    rejected.push(`${file.name} (حجمها ${sizeKB}KB أكبر من ${MAX_SIZE_KB}KB)`);
+                    continue;
+                }
+
                 const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
                 const filePath = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
                 const { error: upErr } = await sb.storage.from(BUCKET).upload(filePath, file, {
+                    contentType: file.type,
                     cacheControl: "3600",
                     upsert: false
                 });
 
                 if (upErr) {
-                    setMsg("فشل رفع الصورة: " + upErr.message, true);
+                    rejected.push(`${file.name} (فشل الرفع: ${upErr.message})`);
                     continue;
                 }
 
                 const { data } = sb.storage.from(BUCKET).getPublicUrl(filePath);
-                if (data?.publicUrl) currentImgs.push(data.publicUrl);
+                if (data?.publicUrl) {
+                    currentImgs.push(data.publicUrl);
+                    uploadedCount++;
+                }
             }
 
             renderThumbs();
             input.value = "";
-            setMsg("تم رفع الصور بنجاح ✅");
+
+            if (uploadedCount && !rejected.length) {
+                setMsg(`تم رفع ${uploadedCount} صورة بنجاح ✅`);
+            } else if (uploadedCount && rejected.length) {
+                setMsg(`تم رفع ${uploadedCount} صورة | تم رفض: ${rejected.join(" ، ")}`, true);
+            } else {
+                setMsg(`❌ تم رفض الصور: ${rejected.join(" ، ")}`, true);
+            }
         }
+
+        renderThumbs();
+        input.value = "";
+
+        if (uploadedCount && !rejected.length) {
+            setMsg(`تم رفع ${uploadedCount} صورة بنجاح ✅`);
+        } else if (uploadedCount && rejected.length) {
+            setMsg(`تم رفع ${uploadedCount} صورة | تم رفض: ${rejected.join(" ، ")}`, true);
+        } else {
+            setMsg(`❌ تم رفض الصور: ${rejected.join(" ، ")}`, true);
+        }
+
 
         async function saveProduct() {
             const editId = document.getElementById("editId").value;
