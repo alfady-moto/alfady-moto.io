@@ -362,7 +362,6 @@
             padding-left: 58px;
         }
 
-        /* إخفاء أيقونة العين الافتراضية في المتصفح عشان متتداخلش مع زر إخفاء */
         .login-input-wrap input::-ms-reveal,
         .login-input-wrap input::-ms-clear {
             display: none;
@@ -420,6 +419,11 @@
             transform: scale(0.99);
         }
 
+        .btn-blue-login:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
         /* ===== تنسيق الـ Checkboxes لاختيار متعدد ===== */
         .checkbox-group {
             display: flex;
@@ -463,7 +467,6 @@
     </style>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
 </head>
 
 <body>
@@ -472,15 +475,15 @@
         <div id="loginBox" class="login-card-modern">
             <div class="login-header">
                 <h2>الراعي الصالح</h2>
-                <p>سجّل الدخول للمتابعة</p>
+                <p>سجّل الدخول بحساب الأدمن للمتابعة</p>
             </div>
 
             <div id="loginErr" class="login-err"></div>
 
             <form id="loginForm" onsubmit="event.preventDefault(); login();">
                 <div class="login-field">
-                    <label for="userInput">اسم المستخدم</label>
-                    <input id="userInput" type="text" placeholder="أدخل اسم المستخدم" required autocomplete="username">
+                    <label for="userInput">البريد الإلكتروني</label>
+                    <input id="userInput" type="email" placeholder="example@email.com" required autocomplete="email">
                 </div>
 
                 <div class="login-field">
@@ -506,6 +509,7 @@
                     <button class="btn btn-dark" onclick="logout()">خروج</button>
                 </div>
             </div>
+
             <!-- شريط الإعلانات -->
             <div class="card">
                 <h2>📢 شريط الإعلانات أعلى المتجر</h2>
@@ -656,8 +660,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
-        const ADMIN_USER = "admin";
-        const ADMIN_PASS = "1234"; // غيّر كلمة المرور باللي تناسبك
         const SUPABASE_URL = "https://fbwmroicojmevuuwlntz.supabase.co";
         const SUPABASE_KEY = "sb_publishable_uuedPJCUC9yIn5joIi6nMA_s9lsiNso";
         const BUCKET = "product-images";
@@ -699,22 +701,45 @@
             el.style.display = txt ? "block" : "none";
         }
 
-        function login() {
-            const user = document.getElementById("userInput").value.trim();
-            const pass = document.getElementById("passInput").value;
+        // ===== تسجيل الدخول عبر Supabase Auth =====
+        async function login() {
+            const email = document.getElementById("userInput").value.trim();
+            const password = document.getElementById("passInput").value;
+            const btn = document.getElementById("loginBtn");
 
-            if (user !== ADMIN_USER || pass !== ADMIN_PASS) {
-                return showLoginErr("اسم المستخدم أو كلمة المرور غير صحيحة");
+            if (!email || !password) {
+                return showLoginErr("أدخل البريد الإلكتروني وكلمة المرور");
             }
 
             showLoginErr("");
-            sessionStorage.setItem("kero_admin_ok", "1");
-            showPanel();
+            btn.disabled = true;
+            btn.textContent = "جاري الدخول...";
+
+            const { error } = await sb.auth.signInWithPassword({ email, password });
+
+            btn.disabled = false;
+            btn.textContent = "دخول";
+
+            if (error) {
+                return showLoginErr("البريد الإلكتروني أو كلمة المرور غير صحيحة");
+            }
+
+            await showPanel();
         }
 
-        function logout() {
-            sessionStorage.removeItem("kero_admin_ok");
+        async function logout() {
+            await sb.auth.signOut();
             location.reload();
+        }
+
+        async function checkAuthOnLoad() {
+            const { data: { session } } = await sb.auth.getSession();
+            if (session) {
+                await showPanel();
+            } else {
+                document.getElementById("loginBox").classList.remove("hidden");
+                document.getElementById("adminPanel").classList.add("hidden");
+            }
         }
 
         async function showPanel() {
@@ -739,6 +764,7 @@
             optionLists.cat = (opts || []).filter(o => o.type === "cat").map(o => o.value);
             optionLists.brand = (opts || []).filter(o => o.type === "brand").map(o => o.value);
             products = prods || [];
+
             const ann = (opts || []).find(o => o.type === "announcement");
             const annInput = document.getElementById("announcementInput");
             const wsOpt = (opts || []).find(o => o.type === "wholesale_min_qty");
@@ -883,6 +909,7 @@
             inp.value = "";
             renderThumbs();
         }
+
         async function uploadImages(input) {
             const files = Array.from(input.files || []);
             if (!files.length) return;
@@ -938,18 +965,6 @@
             }
         }
 
-        renderThumbs();
-        input.value = "";
-
-        if (uploadedCount && !rejected.length) {
-            setMsg(`تم رفع ${uploadedCount} صورة بنجاح ✅`);
-        } else if (uploadedCount && rejected.length) {
-            setMsg(`تم رفع ${uploadedCount} صورة | تم رفض: ${rejected.join(" ، ")}`, true);
-        } else {
-            setMsg(`❌ تم رفض الصور: ${rejected.join(" ، ")}`, true);
-        }
-
-
         async function saveProduct() {
             const editId = document.getElementById("editId").value;
             const code = document.getElementById("code").value.trim();
@@ -979,7 +994,8 @@
                 origin: document.getElementById("origin").value.trim(),
                 fits: document.getElementById("fits").value.trim(),
                 description: document.getElementById("desc").value.trim(),
-                imgs: currentImgs.length ? [...currentImgs] : ["https://placehold.co/500x400/f3f4f6/6b7280?text=No+Image"], updated_at: new Date().toISOString()
+                imgs: currentImgs.length ? [...currentImgs] : ["https://placehold.co/500x400/f3f4f6/6b7280?text=No+Image"],
+                updated_at: new Date().toISOString()
             };
 
             let err = null;
@@ -1085,6 +1101,7 @@
                 prompt("انسخ الكود:", json);
             }
         }
+
         async function saveAnnouncement() {
             const txt = document.getElementById("announcementInput").value.trim();
             const msgEl = document.getElementById("announcementMsg");
@@ -1147,8 +1164,6 @@
             msgEl.textContent = `تم تحديث الحد الأدنى للجملة إلى ${val} قطع ✅`;
         }
 
-        if (sessionStorage.getItem("kero_admin_ok") === "1") showPanel();
-
         async function importExcelPrices() {
             const fileInput = document.getElementById("excelFileInput");
             const msgEl = document.getElementById("excelMsg");
@@ -1168,7 +1183,6 @@
                 const wb = XLSX.read(buffer, { type: "array" });
                 const sheet = wb.Sheets[wb.SheetNames[0]];
 
-                // التحقق من أسماء وترتيب الأعمدة في الصف الأول
                 const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
                 if (!rawRows.length) {
                     msgEl.style.color = "#dc2626";
@@ -1197,7 +1211,6 @@
                     return;
                 }
 
-                // جلب الأكواد الموجودة حالياً في Supabase للمقارنة
                 const { data: existing, error: fetchErr } = await sb
                     .from("products")
                     .select("id, code");
@@ -1222,7 +1235,6 @@
                     const stock = Number(r.stock ?? 0);
 
                     if (existingMap.has(code)) {
-                        // منتج موجود: نحدث الأسعار والكمية فقط
                         const id = existingMap.get(code);
                         const { error } = await sb
                             .from("products")
@@ -1237,7 +1249,6 @@
                         }
                         updated++;
                     } else {
-                        // منتج جديد: نضيفه بالكود والاسم والأسعار والكمية
                         toInsert.push({
                             code,
                             name: String(r.name ?? code).trim(),
@@ -1251,7 +1262,6 @@
                     }
                 }
 
-                // إدخال المنتجات الجديدة على دفعات
                 const batchSize = 200;
                 for (let i = 0; i < toInsert.length; i += batchSize) {
                     const chunk = toInsert.slice(i, i + batchSize);
@@ -1272,6 +1282,8 @@
             }
         }
 
+        // فحص حالة تسجيل الدخول عند فتح الصفحة
+        checkAuthOnLoad();
     </script>
 </body>
 
