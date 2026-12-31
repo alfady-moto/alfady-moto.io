@@ -1,0 +1,23 @@
+{
+    "name": "لوحة أدمن كيرو MOTO",
+    "short_name": "أدمن كيرو",
+    "start_url": "./admin.html",
+    "scope": "./admin.html",
+    "display": "standalone",
+    "dir": "rtl",
+    "lang": "ar",
+    "background_color": "#f6f7f9",
+    "theme_color": "#2563eb",
+    "icons": [
+        {
+            "src": "icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}

@@ -5,6 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>لوحة المورد | متجر كيرو</title>
+    <link rel="manifest" href="admin-manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="apple-touch-icon" href="icon-192.png">
+
     <style>
         :root {
             --bg: #f6f7f9;
@@ -1285,6 +1289,13 @@
         // فحص حالة تسجيل الدخول عند فتح الصفحة
         checkAuthOnLoad();
     </script>
+
+    <script>
+        if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.register("./sw.js");
+        }
+    </script>
+
 </body>
 
 </html>
