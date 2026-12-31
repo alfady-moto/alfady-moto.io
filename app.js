@@ -732,52 +732,75 @@ function confirmAddFromModal() {
 /* ===== تحميل قائمة المنتجات PDF ===== */
 function downloadProductsPDF() {
     if (typeof html2pdf === "undefined") {
-        return showToast("تأكد من الاتصال بالإنترنت لتحميل مكتبة الـ PDF");
+        return showToast("مكتبة الـ PDF لم تتحمل — تأكد من الإنترنت وأعد تحميل الصفحة");
+    }
+    if (!products.length) {
+        return showToast("لا توجد منتجات لتحميلها حالياً");
     }
 
     showToast("جاري تجهيز ملف الـ PDF...");
 
-    const rows = products.map((p, i) => `
-        <tr style="background:${i % 2 === 0 ? "#ffffff" : "#f8f9fa"};break-inside:avoid;">
-            <td style="padding:9px;border:1px solid #ddd;text-align:center;font-weight:bold;">${p.code}</td>
-            <td style="padding:9px;border:1px solid #ddd;text-align:right;">${p.name}</td>
-            <td style="padding:9px;border:1px solid #ddd;text-align:center;font-weight:bold;">${p.stock ?? 0}</td>
+    const sortedProducts = [...products].sort((a, b) =>
+        (a.name || "").localeCompare(b.name || "", "ar")
+    );
+
+    const rows = sortedProducts.map((p, i) => `
+        <tr style="background:${i % 2 === 0 ? "#ffffff" : "#f8fafc"};break-inside:avoid;">
+            <td style="padding:10px 8px;border:1px solid #cbd5e1;text-align:center;font-weight:bold;">${p.code}</td>
+            <td style="padding:10px 8px;border:1px solid #cbd5e1;text-align:right;font-weight:600;">${p.name}</td>
+            <td style="padding:10px 8px;border:1px solid #cbd5e1;text-align:center;font-weight:bold;color:#002147;">${p.priceLarge ?? p.priceSmall ?? 0} ج.م </td>
         </tr>
     `).join("");
 
-    const today = new Date().toLocaleDateString("ar-EG");
+    const now = new Date();
+    const today = now.toLocaleDateString("ar-EG");
+    const pad = (n) => String(n).padStart(2, "0");
+    const fileStamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}`;
+    const fileName = `kero-moto-prices-${fileStamp}.pdf`;
 
     const wrapper = document.createElement("div");
     wrapper.dir = "rtl";
-    wrapper.style.padding = "20px";
-    wrapper.style.fontFamily = "Tahoma, Arial, sans-serif";
-    wrapper.style.color = "#14171a";
+    wrapper.style.cssText = "width:100%;max-width:750px;margin:0 auto;padding:18px;background:#ffffff;font-family:Tahoma,Arial,sans-serif;color:#14171a;";
     wrapper.innerHTML = `
-        <div style="text-align:center;margin-bottom:16px;border-bottom:2px solid #22b14c;padding-bottom:10px;">
-            <h2 style="margin:0;color:#1f2328;">متجر كيرو لقطع غيار الموتوسيكلات</h2>
-            <p style="margin:6px 0 0;color:#666;font-size:13px;">قائمة المنتجات والكميات • تاريخ التحديث: ${today}</p>
+        <div style="text-align:center;margin-bottom:14px;border-bottom:2px solid #2563eb;padding-bottom:10px;">
+            <h2 style="margin:0;color:#002147;font-size:20px;">متجر كيرو MOTO لقطع غيار الموتوسيكلات</h2>
+            <p style="margin:5px 0 0;color:#64748b;font-size:14px;">قائمة أسعار الجملة • تاريخ التحديث: ${today}</p>
         </div>
-        <table style="width:100%;border-collapse:collapse;font-size:14px;">
+        <table style="width:100%;border-collapse:collapse;font-size:15px;">
             <thead>
-                <tr style="background:#1f2328;color:#fff;">
-                    <th style="padding:9px;border:1px solid #1f2328;width:22%;">الكود</th>
-                    <th style="padding:9px;border:1px solid #1f2328;width:58%;">المنتج</th>
-                    <th style="padding:9px;border:1px solid #1f2328;width:20%;">الكمية</th>
+                <tr style="background:#002147;color:#ffffff;">
+                    <th style="padding:10px 8px;border:1px solid #002147;width:20%;">الكود</th>
+                    <th style="padding:10px 8px;border:1px solid #002147;width:58%;">الاسم</th>
+                    <th style="padding:10px 8px;border:1px solid #002147;width:22%;">سعر الجملة</th>
                 </tr>
             </thead>
             <tbody>${rows}</tbody>
         </table>
     `;
 
+    const holder = document.createElement("div");
+    holder.style.cssText = "position:fixed;inset:0;background:#ffffff;z-index:99999;overflow:auto;";
+    holder.appendChild(wrapper);
+    document.body.appendChild(holder);
+
     html2pdf().set({
         margin: 10,
-        filename: "kero-moto-products.pdf",
-        image: { type: "jpeg", quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true },
+        filename: fileName,
+        image: { type: "jpeg", quality: 0.95 },
+        html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0 },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
-    }).from(wrapper).save().then(() => {
-        showToast("تم تحميل ملف PDF بنجاح ✅");
-    });
+    })
+        .from(wrapper)
+        .save()
+        .then(() => {
+            holder.remove();
+            showToast("تم تحميل ملف PDF بنجاح ✅");
+        })
+        .catch((err) => {
+            holder.remove();
+            console.error("PDF error:", err);
+            showToast("حصل خطأ أثناء إنشاء الـ PDF");
+        });
 }
 
 /* ===== تحميل فاتورة PDF من الرابط ===== */
@@ -823,6 +846,10 @@ function downloadInvoicePDF(inv) {
             <tbody>${rows}</tbody>
         </table>
     `;
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    const fileStamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}`;
+    const fileName = `kero-moto-prices-${fileStamp}.pdf`;
 
     html2pdf().set({
         margin: 10,
