@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fbwmroicojmevuuwlntz.supabase.co" crossorigin>
     <title>كيرو MOTO | قطع غيار موتوسيكلات</title>
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json">
@@ -19,9 +20,9 @@
         <header class="top-header">
             <div class="brand-logo" onclick="resetFilters()">
                 <div class="logo-badge">
-                <div class="logo-icon">
-                    <img src="icon-192.png" alt="لوجو كيرو MOTO">
-                </div>
+                    <div class="logo-icon">
+                        <img src="icon-192.png" alt="لوجو كيرو MOTO">
+                    </div>
                     <div class="logo-info">
                         <div class="logo-title">
                             <strong>كيڤي</strong>
@@ -43,12 +44,6 @@
                     </svg>
                     <small>السلة</small>
                 </button>
-                <button class="icon-btn" onclick="alert('لا توجد إشعارات جديدة حالياً')" aria-label="الإشعارات">
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                    </svg>
-                </button>
             </div>
         </header>
 
@@ -60,6 +55,8 @@
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
                 <input id="search" type="text" placeholder="ابحث عن قطعة... اسم، كود، أو موديل" oninput="render()">
+                <button id="clearSearchBtn" class="clear-search-btn" onclick="clearSearch()" style="display:none"
+                    aria-label="مسح البحث">✕</button>
                 <button class="search-btn" onclick="render()">بحث</button>
             </div>
         </section>
@@ -162,8 +159,6 @@
             <div class="pd-status-rating">
                 <div class="rating-box">
                     <span class="stars">★★★★★</span>
-                    <b id="pdRating">4.8</b>
-                    <small id="pdReviews">(0 تقييم)</small>
                 </div>
                 <span class="stock-pill" id="pdStockPill">متوفر ✓</span>
             </div>
@@ -187,6 +182,7 @@
 
             <div class="pd-qty-box">
                 <label>الكمية</label>
+                <div id="pdWholesaleHint" class="wholesale-hint" style="display:none"></div>
                 <div class="qty-row">
                     <div class="qty-control">
                         <button onclick="changeDetailQty(-1)">−</button>
@@ -337,6 +333,8 @@
             <input id="accPhone" placeholder="رقم موبايلك" inputmode="tel">
             <textarea id="accAddress" placeholder="العنوان بالتفصيل"></textarea>
             <button class="btn-green-lg" onclick="saveAccountFromModal()">حفظ البيانات</button>
+            <button id="reorderBtnAcc" class="btn-soft" style="margin-top:8px;width:100%;display:none"
+                onclick="reorderLastOrder()">🔄 إعادة آخر طلب</button>
             <button class="btn-dark" style="margin-top:8px;width:100%" onclick="closeAccountModal()">إغلاق</button>
         </div>
     </div>
@@ -350,6 +348,7 @@
                 <div>
                     <h3 id="qmName"></h3>
                     <div class="qty-price" id="qmPrice"></div>
+                    <div id="qmWholesaleHint" class="wholesale-hint" style="display:none"></div>
                 </div>
             </div>
 
@@ -377,10 +376,12 @@
         </div>
     </div>
 
+    <button id="scrollTopBtn" class="scroll-top-btn" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
+        aria-label="العودة للأعلى">↑</button>
     <div id="toast" class="toast"></div>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="app.js?v=2"></script>
+    <script src="app.js?v=3"></script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {
