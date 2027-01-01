@@ -13,6 +13,18 @@ let selectedModalId = null;
 
 let WHOLESALE_MIN_QTY = 10; // قيمة افتراضية لحين التحميل من الأدمن
 
+const MAX_QTY = 1000; // أقصى كمية للمنتج الواحد (عدّل الرقم لو حابب)
+
+function clampQty(v, notify = true) {
+    const n = parseInt(v, 10);
+    if (!Number.isFinite(n) || n < 1) return 1;
+    if (n > MAX_QTY) {
+        if (notify) showToast(`الحد الأقصى للطلب هو ${MAX_QTY} قطعة للمنتج الواحد`);
+        return MAX_QTY;
+    }
+    return n;
+}
+
 function getUnitPrice(p, qty) {
     if (!p) return 0;
     const small = Number(p.priceSmall ?? p.price ?? 0);
@@ -257,18 +269,24 @@ function saveCart() {
 }
 
 function updateBadges() {
-    const count = cart.reduce((a, c) => a + c.qty, 0);
-    document.getElementById("cartBadge").textContent = count;
-    document.getElementById("cartBadgeDetail").textContent = count;
+    const count = cart.reduce((a, c) => a + (Number(c.qty) || 0), 0);
+    const label = count > 99 ? "99+" : count;
+    document.getElementById("cartBadge").textContent = label;
+    document.getElementById("cartBadgeDetail").textContent = label;
     const pageBadge = document.getElementById("cartBadgePage");
-    if (pageBadge) pageBadge.textContent = count;
+    if (pageBadge) pageBadge.textContent = label;
 }
 
 function addToCart(productId, qty = 1) {
     const p = products.find(x => x.id === productId);
     if (!p || p.status === "out") return;
+    qty = clampQty(qty);
     const ex = cart.find(x => x.id === productId);
     if (ex) {
+        if (clampQty(ex.qty, false) + qty > MAX_QTY) {
+            showToast(`الحد الأقصى في السلة هو ${MAX_QTY} قطعة من هذا المنتج`);
+            return;
+        }
         ex.qty += qty;
         ex.priceSmall = p.priceSmall;
         ex.priceLarge = p.priceLarge;
@@ -527,17 +545,17 @@ function copyCode() {
 
 function changeDetailQty(delta) {
     const input = document.getElementById("pdQty");
-    let v = (parseInt(input.value) || 1) + delta;
-    if (v < 1) v = 1;
-    input.value = v;
+    input.value = clampQty((parseInt(input.value, 10) || 1) + delta);
 }
 
 function setDetailQty(v) {
-    document.getElementById("pdQty").value = v;
+    document.getElementById("pdQty").value = clampQty(v);
 }
 
 function addFromDetail() {
-    const qty = Math.max(1, parseInt(document.getElementById("pdQty").value) || 1);
+    const input = document.getElementById("pdQty");
+    const qty = clampQty(input.value);
+    input.value = qty;
     addToCart(currentDetailId, qty);
 }
 
@@ -667,10 +685,15 @@ function updateCartSummary() {
 }
 
 function changeCartQty(i, d) {
-    cart[i].qty += d;
-    if (cart[i].qty <= 0) {
+    const next = (parseInt(cart[i].qty, 10) || 1) + d;
+    if (next <= 0) {
         cart.splice(i, 1);
     } else {
+        if (next > MAX_QTY) {
+            showToast(`الحد الأقصى هو ${MAX_QTY} قطعة للمنتج الواحد`);
+            return;
+        }
+        cart[i].qty = next;
         const p = products.find(x => x.id === cart[i].id) || cart[i];
         cart[i].price = getUnitPrice(p, cart[i].qty);
     }
@@ -678,6 +701,7 @@ function changeCartQty(i, d) {
     renderCartItems();
     updateCartSummary();
 }
+
 function removeCartItem(i) {
     cart.splice(i, 1);
     saveCart();
@@ -835,21 +859,23 @@ function closeQtyModal() {
 
 function changeModalQty(delta) {
     const input = document.getElementById("qmQty");
-    let v = (parseInt(input.value) || 1) + delta;
-    if (v < 1) v = 1;
-    input.value = v;
+    input.value = clampQty((parseInt(input.value, 10) || 1) + delta);
     updateModalSubtotal();
 }
 
 function setModalQty(v) {
-    document.getElementById("qmQty").value = v;
+    document.getElementById("qmQty").value = clampQty(v);
     updateModalSubtotal();
 }
 
 function updateModalSubtotal() {
     const p = products.find(x => x.id === selectedModalId);
     if (!p) return;
-    const qty = Math.max(1, parseInt(document.getElementById("qmQty").value) || 1);
+    const input = document.getElementById("qmQty");
+    const qty = clampQty(input.value, true);
+    if (input.value !== "" && Number(input.value) > MAX_QTY) {
+        input.value = MAX_QTY;
+    }
     const unitPrice = getUnitPrice(p, qty);
     const isWholesale = qty >= WHOLESALE_MIN_QTY && p.priceLarge < p.priceSmall;
 

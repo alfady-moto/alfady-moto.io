@@ -1,10 +1,10 @@
-const CACHE_NAME = "kero-moto-v14";
+const CACHE_NAME = "kero-moto-v15";
 const IMG_CACHE_NAME = "kero-moto-images-v1";
 const STATIC_ASSETS = [
     "./",
     "./index.html",
     "./style.css",
-    "./app.js?v=4",
+    "./app.js?v=5",
     "./manifest.json",
     "./icon-192.png",
     "./icon-512.png"

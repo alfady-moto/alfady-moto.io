@@ -29,7 +29,7 @@
                             <span class="moto-tag">STORE</span>
                         </div>
                         <span class="logo-sub">منتجات متنوعة</span>
-                        <small class="logo-brands">مكاتب ، طيبي ، اكترني</small>
+                        <small class="logo-brands">مكاتبة، طيبة ، اكتروني</small>
                     </div>
                 </div>
             </div>
@@ -186,7 +186,8 @@
                 <div class="qty-row">
                     <div class="qty-control">
                         <button onclick="changeDetailQty(-1)">−</button>
-                        <input id="pdQty" type="number" value="1" min="1" inputmode="numeric">
+                        <input id="pdQty" type="number" value="1" min="1" max="1000" inputmode="numeric"
+                            oninput="if(Number(this.value) > 1000){ this.value = 1000; showToast('الحد الأقصى هو 1000 قطعة'); }">
                         <button onclick="changeDetailQty(1)">+</button>
                     </div>
                     <span class="shipping-note">🚚 شحن سريع خلال 24 ساعة</span>
@@ -355,7 +356,8 @@
             <label class="qty-label">اكتب العدد اللي انت عايزه:</label>
             <div class="qty-control qty-control-lg">
                 <button onclick="changeModalQty(-1)">−</button>
-                <input id="qmQty" type="number" value="1" min="1" inputmode="numeric" oninput="updateModalSubtotal()">
+                <input id="qmQty" type="number" value="1" min="1" max="1000" inputmode="numeric"
+                    oninput="updateModalSubtotal()">
                 <button onclick="changeModalQty(1)">+</button>
             </div>
 
@@ -381,7 +383,7 @@
     <div id="toast" class="toast"></div>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="app.js?v=4"></script>
+    <script src="app.js?v=5"></script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {
