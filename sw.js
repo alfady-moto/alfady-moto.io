@@ -1,9 +1,9 @@
-const CACHE_NAME = "kero-moto-v12";
+const CACHE_NAME = "kero-moto-v13";
 const STATIC_ASSETS = [
     "./",
     "./index.html",
     "./style.css",
-    "./app.js?v=3",
+    "./app.js?v=4",
     "./manifest.json",
     "./icon-192.png",
     "./icon-512.png"
