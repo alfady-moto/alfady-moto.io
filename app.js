@@ -496,8 +496,7 @@ function openProductDetail(id) {
         <div class="spec-row"><span>الخامة</span><b>${p.material || "-"}</b></div>
         <div class="spec-row"><span>بلد الصنع</span><b>${p.origin || "-"}</b></div>
     `;
-
-    document.getElementById("pdQty").value = 1;
+   
     const addBtn = document.getElementById("pdAddBtn");
     if (p.status === "out") {
         addBtn.disabled = true;
@@ -543,20 +542,9 @@ function copyCode() {
     showToast(`تم نسخ الكود: ${code}`);
 }
 
-function changeDetailQty(delta) {
-    const input = document.getElementById("pdQty");
-    input.value = clampQty((parseInt(input.value, 10) || 1) + delta);
-}
-
-function setDetailQty(v) {
-    document.getElementById("pdQty").value = clampQty(v);
-}
-
 function addFromDetail() {
-    const input = document.getElementById("pdQty");
-    const qty = clampQty(input.value);
-    input.value = qty;
-    addToCart(currentDetailId, qty);
+    if (!currentDetailId) return;
+    openQtyModal(currentDetailId);
 }
 
 function toggleDesc() {
@@ -709,12 +697,14 @@ function removeCartItem(i) {
     updateCartSummary();
 }
 
-function clearCart() {
+function clearCart(askConfirm = true) {
     if (cart.length === 0) return;
+    if (askConfirm && !confirm("هل أنت متأكد من مسح جميع المنتجات من السلة؟")) return;
     cart = [];
     saveCart();
     renderCartItems();
     updateCartSummary();
+    if (askConfirm) showToast("تم مسح السلة بالكامل");
 }
 
 function openCartOrWhats() {
@@ -780,7 +770,7 @@ function sendWhats() {
 
     // تفريغ السلة والكوبون تلقائياً بعد فتح الواتساب
     localStorage.setItem("kero_last_order", JSON.stringify(cart.map(item => ({ id: item.id, qty: item.qty }))));
-    clearCart();
+    clearCart(false);
     const couponInput = document.getElementById("coupon");
     if (couponInput) couponInput.value = "";
     showToast("تم فتح الواتساب وتفريغ السلة تلقائياً ✅");

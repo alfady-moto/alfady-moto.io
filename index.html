@@ -181,22 +181,9 @@
             </div>
 
             <div class="pd-qty-box">
-                <label>الكمية</label>
                 <div id="pdWholesaleHint" class="wholesale-hint" style="display:none"></div>
-                <div class="qty-row">
-                    <div class="qty-control">
-                        <button onclick="changeDetailQty(-1)">−</button>
-                        <input id="pdQty" type="number" value="1" min="1" max="1000" inputmode="numeric"
-                            oninput="if(Number(this.value) > 1000){ this.value = 1000; showToast('الحد الأقصى هو 1000 قطعة'); }">
-                        <button onclick="changeDetailQty(1)">+</button>
-                    </div>
+                <div class="qty-row" style="margin-bottom:10px;">
                     <span class="shipping-note">🚚 شحن سريع خلال 24 ساعة</span>
-                </div>
-                <div class="quick-qty">
-                    <button onclick="setDetailQty(1)">1</button>
-                    <button onclick="setDetailQty(10)">10</button>
-                    <button onclick="setDetailQty(50)">50</button>
-                    <button onclick="setDetailQty(100)">100</button>
                 </div>
                 <button class="btn-green-lg" id="pdAddBtn" onclick="addFromDetail()">🛒 أضف للسلة</button>
             </div>
