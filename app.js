@@ -951,6 +951,7 @@ function downloadProductsPDF() {
 }
 
 /* ===== تحميل فاتورة PDF من الرابط ===== */
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function downloadInvoicePDF(inv) {
     if (typeof html2pdf === "undefined") {
         return showToast("تأكد من الاتصال بالإنترنت لتحميل مكتبة PDF");
@@ -965,7 +966,7 @@ function downloadInvoicePDF(inv) {
         <tr style="background:${idx % 2 === 0 ? "#fff" : "#f8f9fa"};break-inside:avoid;">
             <td style="padding:9px;border:1px solid #ddd;text-align:center;font-weight:bold;">${c.code}</td>
             <td style="padding:9px;border:1px solid #ddd;text-align:right;">${c.name}</td>
-            <td style="padding:9px;border:1px solid #ddd;text-align:center;font-weight:bold;">${c.qty}</td>
+            <td style="padding:9px;border:1px solid #ddd;text-align:center;font-weight:bold;">${esc(c.qty)}</td>
         </tr>
     `).join("");
 
@@ -975,12 +976,12 @@ function downloadInvoicePDF(inv) {
     wrapper.innerHTML = `
         <div style="text-align:center;border-bottom:2px solid #22b14c;padding-bottom:10px;margin-bottom:14px;">
             <h2 style="margin:0;">فاتورة طلب - متجر كيرو</h2>
-            <p style="margin:4px 0 0;color:#666;font-size:13px;">التاريخ: ${inv.dt || new Date().toLocaleDateString("ar-EG")}</p>
+            <p style="margin:4px 0 0;color:#666;font-size:13px;">التاريخ: ${esc(inv.dt || new Date().toLocaleDateString("ar-EG"))}</p>
         </div>
         <div style="margin-bottom:14px;font-size:13px;line-height:1.8;background:#f8f9fa;padding:10px;border-radius:8px;">
-            <div><b>اسم الورشة / المحل:</b> ${inv.n}</div>
-            <div><b>رقم الموبايل:</b> ${inv.p}</div>
-            <div><b>العنوان:</b> ${inv.a}</div>
+            <div><b>اسم الورشة / المحل:</b> ${esc(inv.n)}</div>
+            <div><b>رقم الموبايل:</b> ${esc(inv.p)}</div>
+            <div><b>العنوان:</b> ${esc(inv.a)}</div>
         </div>
         <table style="width:100%;border-collapse:collapse;font-size:13px;">
             <thead>
