@@ -1,6 +1,6 @@
 {
-    "name": "لوحة أدمن كيرو MOTO",
-    "short_name": "أدمن كيرو",
+    "name": "لوحة أدمن كيڤي STORE",
+    "short_name": "أدمن كيڤي",
     "start_url": "./admin.html",
     "scope": "./admin.html",
     "display": "standalone",

@@ -1,7 +1,7 @@
 {
-    "name": "كيرو MOTO | قطع غيار موتوسيكلات",
-    "short_name": "كيرو MOTO",
-    "description": "قطع غيار موتوسيكلات - دايون، هوجن، حلاوة",
+    "name": "كيڤي STORE | منتجات متنوعة",
+    "short_name": "كيڤي STORE",
+    "description": "منتجات متنوعة - مكاتب ، طيبي ، اكترني",
     "start_url": "./index.html",
     "display": "standalone",
     "background_color": "#002147",
